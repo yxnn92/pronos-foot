@@ -35,16 +35,36 @@ async function main() {
   const players = new Map(); // id → {name, team, pos, head, games:[{d,min,pts,reb,ast}]}
   const teamGames = new Map();
   for (const [gid, b] of Object.entries(box).sort((x, y) => x[1].d.localeCompare(y[1].d))) {
+    const tids = Object.keys(b.t);
     for (const [tid, list] of Object.entries(b.t)) {
       teamGames.set(tid, (teamGames.get(tid) || 0) + 1);
+      const oppId = tids.find((x) => x !== tid);
       for (const [id, name, pos, min, pts, reb, ast, starter, head, tpm] of list) {
         const p = players.get(id) || { id, name, pos, head, team: tid, g: [] };
-        p.team = tid; p.name = name; p.pos = pos || p.pos; p.head = head || p.head; p.g.push({ d: b.d, min, pts, reb, ast, tpm: tpm || 0, starter, gid });
+        p.team = tid; p.name = name; p.pos = pos || p.pos; p.head = head || p.head; p.g.push({ d: b.d, min, pts, reb, ast, tpm: tpm || 0, starter, gid, opp: oppId });
         players.set(id, p);
       }
     }
   }
   const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+  // ce que chaque équipe concède par match (somme des stats des joueurs adverses), comparé à la moyenne de la ligue
+  const allowed = new Map(); // équipe → {pts, reb, ast, tpm, n}
+  for (const b of Object.values(box)) {
+    const tids = Object.keys(b.t); if (tids.length !== 2) continue;
+    for (const tid of tids) {
+      const opp = tids.find((x) => x !== tid), a = allowed.get(tid) || { pts: 0, reb: 0, ast: 0, tpm: 0, n: 0 };
+      for (const r of b.t[opp]) { a.pts += r[4]; a.reb += r[5]; a.ast += r[6]; a.tpm += r[9] || 0; }
+      a.n++; allowed.set(tid, a);
+    }
+  }
+  const lgAllowed = {}; for (const k of ['pts', 'reb', 'ast', 'tpm']) lgAllowed[k] = mean([...allowed.values()].map((a) => a[k] / a.n));
+  const oppFactor = (tid, k) => { const a = allowed.get(tid); if (!a || a.n < 5 || !lgAllowed[k]) return 1; return (a[k] / a.n) / lgAllowed[k]; };
+  // matchs passés de chaque joueur contre chaque adversaire (saison en cours + précédente)
+  const h2hOf = new Map();
+  for (const bx of [readJSON(path.join(CACHE, `nba-box-${season - 1}.json`), {}), box]) for (const b of Object.values(bx)) {
+    const tids = Object.keys(b.t); if (tids.length !== 2) continue;
+    for (const tid of tids) for (const r of b.t[tid]) { const k = r[0] + '|' + tids.find((x) => x !== tid); const l = h2hOf.get(k) || []; l.push({ d: b.d, pts: r[4], reb: r[5], ast: r[6], tpm: r[9] || 0 }); h2hOf.set(k, l); }
+  }
   const sd = (a) => { const m = mean(a); return Math.sqrt(mean(a.map((x) => (x - m) ** 2))); };
   for (const p of players.values()) {
     const all = p.g, l10 = all.slice(-10);
@@ -123,25 +143,31 @@ async function main() {
         const boost = 1 + 0.5 * outShare;
         // projection = 30 % forme récente + 70 % saison ; centre décalé (la médiane est sous la moyenne) ;
         // puis table de correction : la probabilité affichée = réussite réelle observée sur ~50 000 paris passés
+        const recent = p.g.slice(-10).reverse(); // 10 derniers matchs, du plus récent au plus ancien
+        const h2h = (h2hOf.get(p.id + '|' + opp.id) || []).sort((x, y) => y.d.localeCompare(x.d)).slice(0, 6);
+        const extra = (stat, line) => {
+          const v10 = recent.map((x) => x[stat]), vh = h2h.map((x) => x[stat]);
+          return { last10: v10, hits10: v10.filter((v) => v > line).length, h2h: { vals: vh, hits: vh.filter((v) => v > line).length }, oppF: r2(oppFactor(opp.id, stat)), opp: opp.abbr, oppLogo: opp.logo };
+        };
         const mk = (stat, label, proj, sdv) => {
           const sd0 = Math.max({ pts: 4.5, reb: 2.2, ast: 1.8, tpm: 1.1 }[stat], sdv);
           const sdx = sd0 * PROPS.sdMult[stat], center = proj - PROPS.shift[stat] * sd0;
           const MIN_LINE = { pts: 9.5, reb: 3.5, ast: 2.5, tpm: 1.5 }[stat]; // pas de paris trop faciles
-          for (const line of new Set([Math.max(0.5, Math.round(proj) - 0.5), Math.max(0.5, Math.floor(proj - 0.75 * sd0) + 0.5)])) {
+          for (const line of new Set([Math.max(0.5, Math.round(proj) - 0.5), Math.max(0.5, Math.floor(proj - 0.4 * sd0) + 0.5), Math.max(0.5, Math.floor(proj - 0.75 * sd0) + 0.5)])) {
             if (line < MIN_LINE) continue;
             const raw = 1 - phi((line - center) / sdx);
             if (raw < 0.5 || raw > 0.93) continue;
             const p1 = interp(PROPS.map?.[stat], raw);
-            props.push({ pid: p.id, name: p.name, head: p.head, team: side, stat, label: `${p.name} : plus de ${String(line).replace('.', ',')} ${label}`, line, proj: r2(proj), p: r3(p1 * (injSt ? 0.85 : 1)), odds: frOdds(p1), est: true, injured: injSt });
+            props.push({ pid: p.id, name: p.name, head: p.head, team: side, stat, label: `${p.name} : plus de ${String(line).replace('.', ',')} ${label}`, short: `Plus de ${String(line).replace('.', ',')} ${label}`, line, proj: r2(proj), p: r3(p1 * (injSt ? 0.85 : 1)), odds: frOdds(p1), est: true, injured: injSt, ...extra(stat, line) });
           }
         };
         const w = PROPS.w10;
         mk('pts', 'points', (w * p.pts10 + (1 - w) * p.pts) * boost * (0.5 + 0.5 * defF), p.ptsSd);
-        mk('reb', 'rebonds', (w * p.reb10 + (1 - w) * p.reb) * (1 + 0.3 * outShare), p.rebSd);
-        mk('ast', 'passes', (w * p.ast10 + (1 - w) * p.ast) * (1 + 0.3 * outShare), p.astSd);
-        if (p.tpm >= 1.2) mk('tpm', 'paniers à 3 points', w * p.tpm10 + (1 - w) * p.tpm, p.tpmSd);
-        if (p.pDD >= 0.3) props.push({ pid: p.id, name: p.name, head: p.head, team: side, stat: 'dd', label: `${p.name} : double-double`, line: 0, proj: r2(p.pDD), p: r3(p.pDD * (injSt ? 0.85 : 1)), odds: frOdds(p.pDD), est: true, injured: injSt });
-        if (p.pTD >= 0.15) props.push({ pid: p.id, name: p.name, head: p.head, team: side, stat: 'td', label: `${p.name} : triple-double`, line: 0, proj: r2(p.pTD), p: r3(p.pTD * (injSt ? 0.85 : 1)), odds: frOdds(p.pTD), est: true, injured: injSt });
+        mk('reb', 'rebonds', (w * p.reb10 + (1 - w) * p.reb) * (1 + 0.3 * outShare) * (0.5 + 0.5 * oppFactor(opp.id, 'reb')), p.rebSd);
+        mk('ast', 'passes', (w * p.ast10 + (1 - w) * p.ast) * (1 + 0.3 * outShare) * (0.5 + 0.5 * oppFactor(opp.id, 'ast')), p.astSd);
+        if (p.tpm >= 1.2) mk('tpm', 'paniers à 3 points', (w * p.tpm10 + (1 - w) * p.tpm) * (0.5 + 0.5 * oppFactor(opp.id, 'tpm')), p.tpmSd);
+        if (p.pDD >= 0.3) props.push({ pid: p.id, name: p.name, head: p.head, team: side, stat: 'dd', label: `${p.name} : double-double`, short: 'Double-double', line: 0, proj: r2(p.pDD), p: r3(p.pDD * (injSt ? 0.85 : 1)), odds: frOdds(p.pDD), est: true, injured: injSt, last10: recent.map((x) => +((x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 2)), hits10: recent.filter((x) => (x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 2).length, h2h: { vals: h2h.map((x) => +((x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 2)), hits: h2h.filter((x) => (x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 2).length }, opp: opp.abbr, oppLogo: opp.logo, bool: true });
+        if (p.pTD >= 0.15) props.push({ pid: p.id, name: p.name, head: p.head, team: side, stat: 'td', label: `${p.name} : triple-double`, short: 'Triple-double', line: 0, proj: r2(p.pTD), p: r3(p.pTD * (injSt ? 0.85 : 1)), odds: frOdds(p.pTD), est: true, injured: injSt, last10: recent.map((x) => +((x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 3)), hits10: recent.filter((x) => (x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 3).length, h2h: { vals: h2h.map((x) => +((x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 3)), hits: h2h.filter((x) => (x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 3).length }, opp: opp.abbr, oppLogo: opp.logo, bool: true });
       }
       // cinq de départ probable : titulaires du dernier match, sans les absents ; complété par les plus gros temps de jeu
       const last = [...players.values()].filter((p) => p.team === tid).map((p) => p.g[p.g.length - 1]).filter(Boolean).sort((x, y) => y.d.localeCompare(x.d))[0];
@@ -197,7 +223,7 @@ async function main() {
       injuries: { h: (inj[g.h.id] || []).map((i) => ({ ...i, ppg: r2(players.get(i.id)?.pts || 0) })), a: (inj[g.a.id] || []).map((i) => ({ ...i, ppg: r2(players.get(i.id)?.pts || 0) })) },
       form: { h: st.recent.get(g.h.id) || [], a: st.recent.get(g.a.id) || [] },
       h2h: games.filter((x) => x.completed && x.season === season && x.id !== g.id && ((x.h.id === g.h.id && x.a.id === g.a.id) || (x.h.id === g.a.id && x.a.id === g.h.id))).map((x) => ({ d: x.date, h: x.h.abbr, a: x.a.abbr, hs: x.hs, as: x.as })),
-      props: props.sort((a, b) => b.p - a.p).slice(0, 40), starters,
+      props: props.sort((a, b) => b.p - a.p).slice(0, 90), starters,
       result: hist?.result || null, graded: hist?.result ? hist.picks : null,
     };
   });

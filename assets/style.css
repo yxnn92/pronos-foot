@@ -513,3 +513,29 @@ body[data-sport="nba"] .tabs button.active svg { color: #f97316; }
 .mini.solid > div:last-child { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .mini.solid .sure-p { display: block; }
 .mini.solid .add { margin-top: 2px !important; width: 30px; height: 30px; font-size: 18px; }
+
+/* ===== NBA : nuits et paris joueurs ===== */
+.night-seg { display: flex; width: 100%; margin: 12px 0 4px; }
+.night-seg button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 4px; }
+.night-seg button small { font-size: 10.5px; font-weight: 600; opacity: .75; }
+.top-line { margin: -4px 4px 6px; padding: 6px 12px; font-size: 12.5px; color: var(--text-2); background: var(--surface-2); border-radius: 0 0 12px 12px; }
+.prop-card { padding: 14px; margin-bottom: 10px; }
+.pc-head { display: flex; gap: 10px; align-items: center; cursor: pointer; }
+.pc-head b { display: block; font-size: 15px; }
+.pc-head small { display: block; color: var(--muted); font-size: 12px; }
+.pc-photo { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--surface-2); flex: none; }
+.pc-bet { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 12px 0 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.pc-label { font-size: 15.5px; }
+.pc-right { display: flex; align-items: center; gap: 8px; flex: none; }
+.pc-right .sure-p { font-size: 18px; }
+.pr-row { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 5px 2px; }
+.pr-k { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.bars { position: relative; display: flex; align-items: flex-end; gap: 4px; height: 64px; margin: 2px 0 8px; padding-top: 14px; }
+.bars i { position: relative; flex: 1; border-radius: 4px 4px 2px 2px; background: var(--surface-3); min-height: 4px; }
+.bars i.ok { background: var(--win); }
+.bars i b { position: absolute; top: -15px; left: 0; right: 0; text-align: center; font-size: 10px; font-weight: 700; color: var(--muted); }
+.bars .bl { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--gold); z-index: 1; pointer-events: none; }
+.dd-dots { display: flex; gap: 4px; margin: 2px 0 8px; }
+.dd-dots i { flex: 1; text-align: center; font-style: normal; font-weight: 800; font-size: 12px; padding: 5px 0; border-radius: 6px; background: var(--surface-3); color: var(--muted); }
+.dd-dots i.ok { background: color-mix(in srgb, var(--win) 20%, transparent); color: var(--win); }
+.more-btn { width: 100%; padding: 12px; margin: 4px 0 10px; }
