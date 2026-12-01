@@ -26,6 +26,36 @@ console.log('matchs testés :', evalGames.length);
 
 // ---------- 1. Paris joueurs ----------
 const STATS = { pts: 4, reb: 5, ast: 6, tpm: 9 };
+const FEAT = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'nba-props-features.json'), 'utf8')).byStat; } catch { return null; } })();
+const featOf = new Map(); // gid|pid → { oppF: {pts,…}, miss, home }
+{
+  const allowed = new Map(), hh = new Map(); let season = null;
+  for (const g of evalGames) {
+    if (g.season !== season) { season = g.season; allowed.clear(); hh.clear(); }
+    const b = boxes[g.id], tids = Object.keys(b.t); if (tids.length !== 2) continue;
+    const lg = {}; for (const k of Object.keys(STATS)) { const v = [...allowed.values()].filter((a) => a.n >= 5).map((a) => a[k] / a.n); lg[k] = v.length ? v.reduce((t, x) => t + x, 0) / v.length : 0; }
+    for (const tid of tids) {
+      const opp = tids.find((x) => x !== tid), A = allowed.get(opp), played = new Set(b.t[tid].map((r) => r[0]));
+      const regs = [...hh.values()].filter((h) => h.team === tid && h.n >= 3 && h.min / h.n >= 20 && Date.parse(g.date) - Date.parse(h.d) < 10 * 864e5);
+      const teamPts = regs.reduce((t, h) => t + h.pts / h.n, 0) || 100;
+      const miss = Math.min(0.4, regs.filter((h) => !played.has(h.id)).reduce((t, h) => t + h.pts / h.n, 0) / teamPts);
+      const oppF = Object.fromEntries(Object.keys(STATS).map((k) => [k, A && A.n >= 5 && lg[k] ? (A[k] / A.n) / lg[k] : 1]));
+      for (const r of b.t[tid]) featOf.set(g.id + '|' + r[0], { oppF, miss, home: tid === g.h.id });
+    }
+    for (const tid of tids) {
+      const opp = tids.find((x) => x !== tid), a = allowed.get(tid) || { pts: 0, reb: 0, ast: 0, tpm: 0, n: 0 };
+      for (const r of b.t[opp]) { a.pts += r[4]; a.reb += r[5]; a.ast += r[6]; a.tpm += r[9] || 0; } a.n++; allowed.set(tid, a);
+      for (const r of b.t[tid]) { const e = hh.get(r[0]) || { id: r[0], n: 0, min: 0, pts: 0 }; e.team = tid; e.n++; e.min += r[3]; e.pts += r[4]; e.d = g.date; hh.set(r[0], e); }
+    }
+  }
+}
+// projection ajustée : forme récente propre à chaque stat, défense adverse, coéquipiers absents, domicile
+const adjProj = (k, m10, mAll, ft, w10) => {
+  const F = FEAT?.[k]; if (!F || !ft) return w10 * m10 + (1 - w10) * mAll;
+  let p = F.w10 * m10 + (1 - F.w10) * mAll;
+  p *= 1 - F.opp + F.opp * ft.oppF[k]; p *= 1 + (k === 'pts' ? F.miss : F.missO) * ft.miss; p *= 1 + (ft.home ? F.home : -F.home);
+  return p;
+};
 const FLOOR = { pts: 4.5, reb: 2.2, ast: 1.8, tpm: 1.1 };
 function runProps(Q) {
   const hist = new Map(); // joueur → valeurs passées
@@ -41,7 +71,7 @@ function runProps(Q) {
             for (const [k, ix] of Object.entries(STATS)) {
               const vals = h.g.map((x) => x[k]), l10 = vals.slice(-10);
               const mAll = vals.reduce((a, c) => a + c, 0) / vals.length, m10 = l10.reduce((a, c) => a + c, 0) / l10.length;
-              const proj = Q.w10 * m10 + (1 - Q.w10) * mAll;
+              const proj = adjProj(k, m10, mAll, featOf.get(g.id + '|' + r[0]), Q.w10);
               const sd0 = Math.max(FLOOR[k], Math.sqrt(vals.reduce((a, c) => a + (c - mAll) ** 2, 0) / vals.length));
               const sm = typeof Q.sdMult === 'object' ? Q.sdMult[k] : Q.sdMult, sh = typeof Q.shift === 'object' ? Q.shift[k] : (Q.shift || 0);
               const sd = sd0 * sm, center = proj - sh * sd0;
@@ -169,6 +199,7 @@ for (const k of Object.keys(STATS)) {
 }
 const interp = (pts, p) => { if (!pts.length) return p; if (p <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (p <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; return y0 + (y1 - y0) * (p - x0) / (x1 - x0); } return pts[pts.length - 1][1]; };
 const corrected = Object.entries(final.byStat).flatMap(([k, arr]) => arr.map((o) => ({ p: interp(map[k], o.p), win: o.win })));
+console.log('précision finale (perte, plus bas = mieux) :', ll(corrected).toFixed(4), '· sur les paris à 50-75 % :', ll(corrected.filter((o) => o.p >= 0.5 && o.p < 0.75)).toFixed(4));
 console.log('après correction : réussite par tranche');
 const calCorr = calib(corrected);
 for (const [kk, b] of Object.entries(calCorr)) console.log(`   ${kk.padEnd(6)} annoncé ${(100 * b.announced).toFixed(1)} % → réel ${(100 * b.real).toFixed(1)} % (${b.n})`);

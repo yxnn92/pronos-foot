@@ -14,6 +14,9 @@ const SITE = 'https://site.api.espn.com/apis/site/v2/sports/soccer';
 const STAND = 'https://site.api.espn.com/apis/v2/sports/soccer';
 const NOW = Date.now();
 const H = 3600e3, D = 24 * H;
+// correction « les deux équipes marquent » mesurée sur 12 mois (scripts/foot-calib.mjs) : le modèle sous-estimait les matchs où les deux marquent
+const FOOT_CAL = await fs.readFile(path.join(DATA, 'foot-calib.json'), 'utf8').then(JSON.parse).catch(() => null);
+const calInterp = (pts, p) => { if (!pts?.length) return p; if (p <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (p <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; return y0 + (y1 - y0) * (p - x0) / (x1 - x0); } return pts[pts.length - 1][1]; };
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 // ---------- outils ----------
@@ -578,6 +581,7 @@ async function main() {
       : { h: { f: 1, who: [] }, a: { f: 1, who: [] } };
     const pr = predict({ hId: e.h.id, aId: e.a.id, hName: e.h.name, aName: e.a.name, nat: e.nat, neutral: e.neutral, ratings, market: x12 ? { x12, ou: ouRaw } : null, absAdj: { h: imp.h.f, a: imp.a.f } });
     pr.abs = imp;
+    if (FOOT_CAL?.map?.btts && pr.btts != null) pr.btts = Math.round(1000 * calInterp(FOOT_CAL.map.btts, pr.btts)) / 1000;
     // historique de chaque équipe (toutes compétitions) avant ce match
     const histOf = (t) => results.filter((r) => (r.h.id === t || r.a.id === t) && r.date < e.date).sort((x, y) => y.date.localeCompare(x.date)).slice(0, 40);
     const hHist = histOf(e.h.id), aHist = histOf(e.a.id);

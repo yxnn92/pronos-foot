@@ -1170,19 +1170,19 @@ function nbaAlerts(g) {
 function nbaCard(g) {
   const p = g.pred, mp = g.picks[0], score = g.state !== 'pre' && g.hs != null;
   const team = (s) => `<div class="nc-team ${g.completed && ((s === 'h' && g.hs < g.as) || (s === 'a' && g.as < g.hs)) ? 'lost' : ''}">${img(g[s].logo)}<b>${esc(g[s].abbr)}</b>${score ? `<span class="sc">${g[s === 'h' ? 'hs' : 'as']}</span>` : `<small>${pctN(s === 'h' ? p.pH : 1 - p.pH)} %</small>`}</div>`;
-  const st = nbaLiveStatus(g, mp.type, mp.key), stT = nbaLiveStatus(g, 'TOT', g.picks[1]?.key || '');
+  const st = nbaLiveStatus(g, mp.type, mp.key);
   const alerts = g.state === 'pre' ? nbaAlerts(g) : [];
   return `<article class="card nc" data-nba="${g.id}">
     <div class="nc-row"><div class="nc-time">${nbaTime(g)}</div>${team('a')}<span class="nc-at">@</span>${team('h')}</div>
     <div class="nc-pick"><span class="pick-k">Prono</span><b>${esc(mp.label)}</b><span class="odd">${odd(mp.odds)}${mp.est ? '≈' : ''}</span>${conf(nbaStars(mp.p))}
-      ${g.state === 'in' ? liveTag(st) + liveTag(stT) : g.completed ? nbaVerdict(g, 'ML') : `<span class="tag">≈ ${Math.round(p.total)} pts</span>`}${g.cup ? '<span class="tag brand">🏆 Cup</span>' : ''}</div>
+      ${g.state === 'in' ? liveTag(st) : g.completed ? nbaVerdict(g, 'ML') : `<span class="tag">≈ ${Math.round(p.total)} pts</span>`}${g.cup ? '<span class="tag brand">🏆 Cup</span>' : ''}</div>
     ${alerts.length ? `<div class="nc-alerts">${alerts.map((a) => `<span class="tag ${a.cls}">${esc(a.t)}</span>`).join('')}</div>` : ''}
   </article>`;
 }
 
 // ---------- paris NBA à cote 1,20 – 1,80 : vainqueurs et joueurs d'abord ----------
 function nbaLegs(g) {
-  const legs = g.picks.map((p) => ({ id: `nba|${g.id}|${p.type}|${p.key}`, kind: p.type, label: p.label, p: p.p, odds: p.odds, est: p.est }));
+  const legs = g.picks.filter((p) => p.type !== 'TOT').map((p) => ({ id: `nba|${g.id}|${p.type}|${p.key}`, kind: p.type, label: p.label, p: p.p, odds: p.odds, est: p.est }));
   for (const pp of g.props) legs.push({ id: `nba|${g.id}|PROP|${pp.pid}:${pp.stat}:${pp.line}`, kind: 'PROP', label: pp.label, p: pp.p, odds: pp.odds, est: true, head: pp.head });
   return legs.map((l) => ({ ...l, g, match: `${g.a.abbr} @ ${g.h.abbr}`, date: g.date }));
 }
@@ -1430,7 +1430,7 @@ function renderNbaPerf() {
   const picks = done.flatMap((h) => h.picks.filter((p) => p.win != null).map((p) => ({ ...p, date: h.date })));
   const props = done.flatMap((h) => (h.props || []).filter((p) => p.win != null).map((p) => ({ ...p, date: h.date })));
   const agg = (arr) => ({ n: arr.length, w: arr.filter((p) => p.win).length, ann: arr.reduce((t, p) => t + p.p, 0) / (arr.length || 1), gain: arr.reduce((t, p) => t + (p.win ? 10 * p.odds - 10 : -10), 0) });
-  const types = [['🏆 Vainqueur', picks.filter((p) => p.type === 'ML')], ['🔢 Total de points', picks.filter((p) => p.type === 'TOT')],
+  const types = [['🏆 Vainqueur', picks.filter((p) => p.type === 'ML')], ['🔢 Total de points (retiré)', picks.filter((p) => p.type === 'TOT')],
     ['⛹️ Points', props.filter((p) => p.stat === 'pts')], ['🙌 Rebonds', props.filter((p) => p.stat === 'reb')], ['🎯 Passes', props.filter((p) => p.stat === 'ast')], ['👌 3 points', props.filter((p) => p.stat === 'tpm')], ['✌️ Double-double', props.filter((p) => p.stat === 'dd' || p.stat === 'td')]]
     .map(([l, a]) => [l, agg(a)]).filter(([, a]) => a.n);
   const cb = Object.values(NBC).filter((c) => c.result), cbw = cb.filter((c) => c.result.win).length;
@@ -1482,7 +1482,7 @@ function nbaFichePronos(g) {
     <div class="card pad section"><div class="eyebrow">Nos pronos</div>${g.picks.map(pickLine).join('')}</div>
     <div class="card pad section"><h3 style="margin-top:0">Vainqueur (prolongation incluse)</h3><div class="mk">${mkRow(esc(g.h.short), p.pH, g.oddsFr?.ml?.[0], '', 'var(--home)')}${mkRow(esc(g.a.short), 1 - p.pH, g.oddsFr?.ml?.[1], '', 'var(--away)')}</div>
       <p class="note">Écart prévu : ${esc(p.margin >= 0 ? g.h.short : g.a.short)} de ${Math.abs(p.margin).toFixed(1).replace('.', ',')} points · calcul : ${esc(p.src)}${p.espn ? ` · prédiction ESPN : ${pct(p.espn.h)} / ${pct(p.espn.a)}` : ''}</p>
-      <h3>Total de points</h3><div class="mk">${mkRow(`Plus de ${String(p.tLine).replace('.', ',')}`, p.pOver, g.oddsFr?.total?.[0])}${mkRow(`Moins de ${String(p.tLine).replace('.', ',')}`, 1 - p.pOver, g.oddsFr?.total?.[1], '', 'var(--draw)')}</div>
+      <h3>Total de points <span class="small muted">(info, plus proposé en pari)</span></h3><div class="mk">${mkRow(`Plus de ${String(p.tLine).replace('.', ',')}`, p.pOver, g.oddsFr?.total?.[0])}${mkRow(`Moins de ${String(p.tLine).replace('.', ',')}`, 1 - p.pOver, g.oddsFr?.total?.[1], '', 'var(--draw)')}</div>
       <p class="note">Total attendu ≈ ${Math.round(p.total)} points${g.odds?.total ? ` · ligne du bookmaker ${String(g.odds.total.line).replace('.', ',')}` : ''}. Cotes : estimation France${g.odds?.src ? ` d'après ${esc(g.odds.src)}` : ' (pas encore de cotes : elles arrivent le jour du match)'}.</p></div>`;
 }
 // duel : les deux équipes côte à côte (forme, attaque, défense, repos)

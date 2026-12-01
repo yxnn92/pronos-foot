@@ -18,6 +18,7 @@ const nightKey = (date) => parisDay(Date.parse(date) - 10 * H); // un match à 2
 // Réglages mesurés sur les matchs passés (scripts/nba-props-backtest.mjs → data/nba-props-params.json)
 const PP = readJSON(path.join(ROOT, 'data', 'nba-props-params.json'), {});
 const PROPS = { w10: 0.3, sdMult: { pts: 0.75, reb: 0.55, ast: 0.55, tpm: 0.55 }, shift: { pts: 0.3, reb: 0.4, ast: 0.5, tpm: 0.6 }, map: {}, ...(PP.props || {}) };
+const FEAT = readJSON(path.join(ROOT, 'data', 'nba-props-features.json'), null)?.byStat || null;
 const INJ_MARGIN = PP.injuries?.margin ?? 0.108; // point d'écart perdu par point/match du joueur absent (mesuré : 0,108)
 const interp = (pts, p) => { if (!pts?.length) return p; if (p <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (p <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; return y0 + (y1 - y0) * (p - x0) / (x1 - x0); } return pts[pts.length - 1][1]; };
 const INJ_W = { Out: 1, Doubtful: 0.75, Questionable: 0.4, 'Day-To-Day': 0.4, Probable: 0.1 };
@@ -136,7 +137,7 @@ async function main() {
       const out = new Set((inj[tid] || []).filter((i) => i.status === 'Out' || i.status === 'Doubtful').map((i) => i.id));
       const roster = [...players.values()].filter((p) => p.team === tid && p.gp >= 3 && p.g[p.g.length - 1].d > new Date(NOW - 25 * D).toISOString());
       const teamPts = roster.reduce((t, p) => t + p.pts * Math.min(1, p.gp / (teamGames.get(tid) || 1)), 0) || 110;
-      const outShare = Math.min(0.3, roster.filter((p) => out.has(p.id)).reduce((t, p) => t + p.pts, 0) / teamPts);
+      const outShare = Math.min(0.4, roster.filter((p) => out.has(p.id)).reduce((t, p) => t + p.pts, 0) / teamPts);
       const mates = roster.filter((p) => out.has(p.id) && p.pts >= 10).sort((a, b) => b.pts - a.pts).map((p) => p.name);
       const defF = (st.def.get(opp.id)?.n ? (st.def.get(opp.id).s / st.def.get(opp.id).n) / st.lg : 1);
       for (const p of roster.filter((p) => !out.has(p.id) && p.min >= 20).sort((a, b) => b.min - a.min).slice(0, 6)) {
@@ -171,10 +172,14 @@ async function main() {
           }
         };
         const w = PROPS.w10;
-        mk('pts', 'points', (w * p.pts10 + (1 - w) * p.pts) * boost * (0.5 + 0.5 * defF), p.ptsSd);
-        mk('reb', 'rebonds', (w * p.reb10 + (1 - w) * p.reb) * (1 + 0.3 * outShare) * (0.5 + 0.5 * oppFactor(opp.id, 'reb')), p.rebSd);
-        mk('ast', 'passes', (w * p.ast10 + (1 - w) * p.ast) * (1 + 0.3 * outShare) * (0.5 + 0.5 * oppFactor(opp.id, 'ast')), p.astSd);
-        if (p.tpm >= 1.2) mk('tpm', 'paniers à 3 points', (w * p.tpm10 + (1 - w) * p.tpm) * (0.5 + 0.5 * oppFactor(opp.id, 'tpm')), p.tpmSd);
+        // projection testée sur 2 saisons : forme récente, défense adverse, coéquipiers absents, domicile (réglages par stat)
+        const proj = (k) => { const F = FEAT?.[k]; if (!F) return w * p[k + '10'] + (1 - w) * p[k];
+          let v = F.w10 * p[k + '10'] + (1 - F.w10) * p[k];
+          v *= 1 - F.opp + F.opp * oppFactor(opp.id, k); v *= 1 + (k === 'pts' ? F.miss : F.missO) * outShare; v *= 1 + (side === 'h' ? F.home : -F.home); return v; };
+        mk('pts', 'points', FEAT ? proj('pts') : (w * p.pts10 + (1 - w) * p.pts) * boost * (0.5 + 0.5 * defF), p.ptsSd);
+        mk('reb', 'rebonds', FEAT ? proj('reb') : (w * p.reb10 + (1 - w) * p.reb) * (1 + 0.3 * outShare) * (0.5 + 0.5 * oppFactor(opp.id, 'reb')), p.rebSd);
+        mk('ast', 'passes', FEAT ? proj('ast') : (w * p.ast10 + (1 - w) * p.ast) * (1 + 0.3 * outShare) * (0.5 + 0.5 * oppFactor(opp.id, 'ast')), p.astSd);
+        if (p.tpm >= 1.2) mk('tpm', 'paniers à 3 points', FEAT ? proj('tpm') : (w * p.tpm10 + (1 - w) * p.tpm) * (0.5 + 0.5 * oppFactor(opp.id, 'tpm')), p.tpmSd);
         if (p.pDD >= 0.3) props.push({ pid: p.id, name: p.name, head: p.head, team: side, stat: 'dd', label: `${p.name} : double-double`, short: 'Double-double', line: 0, proj: r2(p.pDD), p: r3(p.pDD * (injSt ? 0.85 : 1)), odds: frOdds(p.pDD), est: true, injured: injSt, last10: recent.map((x) => +((x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 2)), hits10: recent.filter((x) => (x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 2).length, h2h: { vals: h2h.map((x) => +((x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 2)), hits: h2h.filter((x) => (x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 2).length }, opp: opp.abbr, oppLogo: opp.logo, bool: true });
         if (p.pTD >= 0.15) props.push({ pid: p.id, name: p.name, head: p.head, team: side, stat: 'td', label: `${p.name} : triple-double`, short: 'Triple-double', line: 0, proj: r2(p.pTD), p: r3(p.pTD * (injSt ? 0.85 : 1)), odds: frOdds(p.pTD), est: true, injured: injSt, last10: recent.map((x) => +((x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 3)), hits10: recent.filter((x) => (x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 3).length, h2h: { vals: h2h.map((x) => +((x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 3)), hits: h2h.filter((x) => (x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 3).length }, opp: opp.abbr, oppLogo: opp.logo, bool: true });
       }
@@ -189,12 +194,14 @@ async function main() {
     const fav = pH >= 0.5 ? 'h' : 'a', pFav = Math.max(pH, 1 - pH);
     const mlFr = s.odds?.ml ? (() => { const [mh, ma] = fair2(s.odds.ml[0], s.odds.ml[1]); return [frOdds(mh), frOdds(ma)]; })() : null;
     const totFr = s.odds?.total?.over && s.odds?.total?.under ? (() => { const [po, pu] = fair2(s.odds.total.over, s.odds.total.under); return [frOdds(po), frOdds(pu)]; })() : null;
-    const picks = [
+    const picksAll = [
       { type: 'ML', key: fav, label: `Victoire ${g[fav].short}`, p: r3(pFav), odds: mlFr ? mlFr[fav === 'h' ? 0 : 1] : frOdds(pFav), est: !mlFr },
       pOver >= 0.5
         ? { type: 'TOT', key: 'o' + tLine, label: `Plus de ${String(tLine).replace('.', ',')} points`, p: r3(pOver), odds: totFr ? totFr[0] : frOdds(pOver), est: !totFr }
         : { type: 'TOT', key: 'u' + tLine, label: `Moins de ${String(tLine).replace('.', ',')} points`, p: r3(1 - pOver), odds: totFr ? totFr[1] : frOdds(1 - pOver), est: !totFr },
     ];
+    // le total n'est plus proposé comme pari : ligne du bookmaker = 50/50 à cote ≈ 1,80 → perd à la longue (14/33 en suivi réel)
+    const picks = picksAll.filter((x) => x.type !== 'TOT');
     const stars = pFav >= 0.8 ? 5 : pFav >= 0.7 ? 4 : pFav >= 0.62 ? 3 : pFav >= 0.55 ? 2 : 1;
     picks[0].stars = stars;
     // pourquoi ce prono
