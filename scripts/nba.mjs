@@ -137,6 +137,7 @@ async function main() {
       const roster = [...players.values()].filter((p) => p.team === tid && p.gp >= 3 && p.g[p.g.length - 1].d > new Date(NOW - 25 * D).toISOString());
       const teamPts = roster.reduce((t, p) => t + p.pts * Math.min(1, p.gp / (teamGames.get(tid) || 1)), 0) || 110;
       const outShare = Math.min(0.3, roster.filter((p) => out.has(p.id)).reduce((t, p) => t + p.pts, 0) / teamPts);
+      const mates = roster.filter((p) => out.has(p.id) && p.pts >= 10).sort((a, b) => b.pts - a.pts).map((p) => p.name);
       const defF = (st.def.get(opp.id)?.n ? (st.def.get(opp.id).s / st.def.get(opp.id).n) / st.lg : 1);
       for (const p of roster.filter((p) => !out.has(p.id) && p.min >= 20).sort((a, b) => b.min - a.min).slice(0, 6)) {
         const injSt = (inj[tid] || []).find((i) => i.id === p.id)?.status || null;
@@ -147,7 +148,7 @@ async function main() {
         const h2h = (h2hOf.get(p.id + '|' + opp.id) || []).sort((x, y) => y.d.localeCompare(x.d)).slice(0, 6);
         const extra = (stat, line) => {
           const v10 = recent.map((x) => x[stat]), vh = h2h.map((x) => x[stat]);
-          return { last10: v10, hits10: v10.filter((v) => v > line).length, h2h: { vals: vh, hits: vh.filter((v) => v > line).length }, oppF: r2(oppFactor(opp.id, stat)), opp: opp.abbr, oppLogo: opp.logo };
+          return { last10: v10, hits10: v10.filter((v) => v > line).length, h2h: { vals: vh, hits: vh.filter((v) => v > line).length }, oppF: r2(oppFactor(opp.id, stat)), opp: opp.abbr, oppLogo: opp.logo, ...(mates.length ? { mates: mates.slice(0, 2) } : {}) };
         };
         const mk = (stat, label, proj, sdv) => {
           const sd0 = Math.max({ pts: 4.5, reb: 2.2, ast: 1.8, tpm: 1.1 }[stat], sdv);
@@ -218,11 +219,12 @@ async function main() {
 
     // historique : figé au coup d'envoi, corrigé ensuite
     let hist = history[g.id];
-    if (g.state === 'pre') history[g.id] = hist = { id: g.id, date: g.date, h: g.h.abbr, a: g.a.abbr, hLogo: g.h.logo, aLogo: g.a.logo, picks: picks.map(({ type, key, label, p, odds, est }) => ({ type, key, label, p, odds, est })) };
+    if (g.state === 'pre') history[g.id] = hist = { id: g.id, date: g.date, h: g.h.abbr, a: g.a.abbr, hLogo: g.h.logo, aLogo: g.a.logo, picks: picks.map(({ type, key, label, p, odds, est }) => ({ type, key, label, p, odds, est })), props: props.filter((x) => x.odds >= 1.3).sort((a, b) => b.p - a.p).slice(0, 12).map(({ pid, stat, line, label, p, odds }) => ({ type: 'PROP', pid, stat, line, label, p, odds })) };
     if (hist && g.completed && !hist.result && g.hs != null) {
       hist.result = { hs: g.hs, as: g.as };
       for (const pk of hist.picks) pk.win = gradeNba(pk, g, box[g.id]);
     }
+    if (hist?.result && hist.props && box[g.id]) for (const pk of hist.props) if (pk.win == null) pk.win = gradeNba(pk, g, box[g.id]);
     return {
       id: g.id, date: g.date, state: g.state, completed: g.completed, detail: g.detail, period: g.period, clock: g.clock,
       h: g.h, a: g.a, hs: g.hs, as: g.as, lines: g.lines, rec: g.rec, cup: g.cup, note: g.note, series: g.series, stype: g.stype,
@@ -278,7 +280,8 @@ async function main() {
   const playoffs = games.filter((g) => g.stype === 3 && g.season === season).map((g) => ({ id: g.id, date: g.date, h: g.h, a: g.a, hs: g.hs, as: g.as, completed: g.completed, series: g.series, note: g.note }));
 
   const week = games.filter((g) => weekPred.has(g.id)).map((g) => { const pr = weekPred.get(g.id); return { id: g.id, date: g.date, h: g.h, a: g.a, cup: g.cup, pH: r3(pr.pH), total: Math.round(pr.total), b2b: [pr.rest.b2bH ? g.h.abbr : null, pr.rest.b2bA ? g.a.abbr : null].filter(Boolean) }; });
-  writeJSON(path.join(DATA, 'nba.json'), { updatedAt: new Date(NOW).toISOString(), season, week, games: outGames, night: nightGames, standings, leaders, teams: teamsById, cup, playoffs });
+  const defense = Object.fromEntries([...allowed].filter(([, a]) => a.n >= 5).map(([tid, a]) => [tid, { pts: r2(a.pts / a.n), reb: r2(a.reb / a.n), ast: r2(a.ast / a.n), tpm: r2(a.tpm / a.n), n: a.n }]));
+  writeJSON(path.join(DATA, 'nba.json'), { updatedAt: new Date(NOW).toISOString(), season, week, games: outGames, night: nightGames, standings, leaders, teams: teamsById, cup, playoffs, defense });
   writeJSON(path.join(DATA, 'nba-history.json'), history);
   writeJSON(path.join(DATA, 'nba-combos.json'), combos);
   log(`terminé : ${outGames.length} matchs affichés, ${nightGames.length} dans le résumé de la nuit`);

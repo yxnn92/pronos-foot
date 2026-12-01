@@ -1092,7 +1092,7 @@ async function liveTick() {
 function softRender() {
   if (modalDraw) { const sh = $('.sheet'), top = sh.scrollTop; modalDraw(); sh.scrollTop = top; }
   if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'SELECT') return;
-  if (['matchs', 'semaine'].includes(state.tab)) render();
+  if (['matchs', 'combis'].includes(state.tab)) render();
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
@@ -1121,6 +1121,8 @@ function setSport(s) {
   window.scrollTo({ top: 0 });
 }
 function updateSportBar() {
+  const sb = document.querySelector('#tabs [data-tab=semaine]'); if (sb) sb.style.display = SPORT === 'nba' ? 'none' : '';
+  const pf = document.querySelector('#tabs [data-tab=perf] span'); if (pf) pf.textContent = SPORT === 'nba' ? 'Bilan' : 'Perf';
   document.querySelectorAll('#sportBar [data-sport]').forEach((b) => b.classList.toggle('active', b.dataset.sport === SPORT));
   const upd = SPORT === 'nba' && NB ? new Date(NB.updatedAt) : M ? new Date(M.updatedAt) : null;
   if (upd) $('#updated').textContent = `${SPORT === 'nba' ? 'NBA' : 'Pronos'} mis à jour ${fDayShort.format(upd)} à ${fTime.format(upd)}`;
@@ -1139,19 +1141,42 @@ function nbaTime(g) {
 }
 const nbaVerdict = (g, type) => { const p = g.graded?.find((x) => x.type === type); return !p || p.win == null ? '' : p.win ? '<span class="tag win">✓ Gagné</span>' : '<span class="tag lose">✗ Perdu</span>'; };
 const absCountNba = (g) => [...g.injuries.h, ...g.injuries.a].filter((i) => i.status === 'Out' && i.ppg >= 8).length;
+// ---------- suivi en direct d'un pari (vainqueur / total) ----------
+function nbaElapsed(g) {
+  const per = g.period || 1, m = /(\d+):(\d+)/.exec(g.clock || ''), left = m ? +m[1] + m[2] / 60 : parseFloat(g.clock) / 60 || 0;
+  return per <= 4 ? (per - 1) * 12 + (12 - left) : 48 + (per - 5) * 5 + (5 - left);
+}
+function nbaLiveStatus(g, type, key) {
+  if (!g || g.state !== 'in' || g.hs == null) return null;
+  if (type === 'ML') { const lead = g.hs > g.as ? 'h' : g.as > g.hs ? 'a' : null; return lead == null ? { ok: null, txt: 'égalité' } : { ok: lead === key, txt: lead === key ? 'devant de ' + Math.abs(g.hs - g.as) : 'derrière de ' + Math.abs(g.hs - g.as) }; }
+  if (type === 'TOT') { const el = nbaElapsed(g); if (el < 4) return { ok: null, txt: 'trop tôt' }; const proj = Math.round((g.hs + g.as) * Math.max(48, el) / el), L = parseFloat(key.slice(1)); const ok = key[0] === 'o' ? proj > L : proj < L; return { ok, txt: 'rythme ≈ ' + proj + ' pts' }; }
+  return null;
+}
+const liveTag = (st) => (!st ? '' : `<span class="tag ${st.ok === true ? 'win' : st.ok === false ? 'lose' : ''}">${st.ok === true ? '✓ ' : st.ok === false ? '✗ ' : '⏳ '}${esc(st.txt)}</span>`);
+// ---------- alertes d'un match : star absente, dos-à-dos, écart de repos ----------
+function nbaAlerts(g) {
+  const out = [], r = g.pred?.rest || {};
+  for (const s of ['h', 'a']) {
+    const stars = (g.injuries?.[s] || []).filter((i) => i.status === 'Out' && i.ppg >= 15).sort((a, b) => b.ppg - a.ppg);
+    if (stars.length) out.push({ cls: 'lose', t: `🚑 ${g[s].abbr} sans ${stars.slice(0, 2).map((i) => i.name.split(' ').slice(-1)[0]).join(' ni ')}` });
+  }
+  if (r.b2bH) out.push({ cls: 'big', t: `😴 ${g.h.abbr} 2e match en 2 soirs` });
+  if (r.b2bA) out.push({ cls: 'big', t: `😴 ${g.a.abbr} 2e match en 2 soirs` });
+  const d = (r.h ?? 0) - (r.a ?? 0);
+  if (!r.b2bH && !r.b2bA && Math.abs(d) >= 2) out.push({ cls: '', t: `🔋 ${d > 0 ? g.h.abbr : g.a.abbr} +${Math.abs(d)} j de repos` });
+  return out;
+}
+// carte compacte d'un match : une ligne équipes, une ligne prono, les alertes ; on touche pour le détail
 function nbaCard(g) {
-  const p = g.pred, top = p.pH >= 0.5 ? 'h' : 'a', mp = g.picks[0], showScore = g.state !== 'pre' && g.hs != null;
-  const row = (s) => `<div class="mc-team ${g.completed && ((s === 'h' && g.hs < g.as) || (s === 'a' && g.as < g.hs)) ? 'lost' : ''}">${img(g[s].logo)}<span>${esc(g[s].short)} <small class="muted">${esc(g.rec?.[s]?.all || '')}</small></span>${showScore ? `<b class="sc">${g[s === 'h' ? 'hs' : 'as']}</b>` : ''}</div>`;
-  const b2b = [g.pred.rest.b2bH ? g.h.abbr : null, g.pred.rest.b2bA ? g.a.abbr : null].filter(Boolean);
-  const nAbs = absCountNba(g);
-  return `<article class="card mc" data-nba="${g.id}">
-    <div class="mc-main"><div class="mc-time">${nbaTime(g)}</div><div class="mc-teams">${row('h')}${row('a')}</div>
-      <div class="probs" style="grid-template-columns:repeat(2,48px)">${['h', 'a'].map((s) => `<div class="${s === top ? 'top' : ''}"><small>${esc(g[s].abbr)}</small><b>${pctN(s === 'h' ? p.pH : 1 - p.pH)}</b></div>`).join('')}</div></div>
-    <div class="mc-bar"><i class="h" style="width:${p.pH * 100}%"></i><i class="a" style="width:${(1 - p.pH) * 100}%"></i></div>
-    <div class="mc-foot"><span class="pick"><span class="pick-k">Prono</span> ${esc(mp.label)} <span class="odd">${odd(mp.odds)}${mp.est ? '≈' : ''}</span></span>${conf(nbaStars(mp.p))}
-      <span class="tag">Total ≈ ${Math.round(p.total)}</span>
-      ${b2b.length ? `<span class="tag big" title="2e match en 2 soirs">😴 ${b2b.join(', ')}</span>` : ''}${nAbs ? `<span class="tag lose" title="Joueurs importants absents">🚑 ${nAbs}</span>` : ''}${g.cup ? '<span class="tag brand">🏆 NBA Cup</span>' : ''}
-      ${nbaVerdict(g, 'ML')}</div>
+  const p = g.pred, mp = g.picks[0], score = g.state !== 'pre' && g.hs != null;
+  const team = (s) => `<div class="nc-team ${g.completed && ((s === 'h' && g.hs < g.as) || (s === 'a' && g.as < g.hs)) ? 'lost' : ''}">${img(g[s].logo)}<b>${esc(g[s].abbr)}</b>${score ? `<span class="sc">${g[s === 'h' ? 'hs' : 'as']}</span>` : `<small>${pctN(s === 'h' ? p.pH : 1 - p.pH)} %</small>`}</div>`;
+  const st = nbaLiveStatus(g, mp.type, mp.key), stT = nbaLiveStatus(g, 'TOT', g.picks[1]?.key || '');
+  const alerts = g.state === 'pre' ? nbaAlerts(g) : [];
+  return `<article class="card nc" data-nba="${g.id}">
+    <div class="nc-row"><div class="nc-time">${nbaTime(g)}</div>${team('a')}<span class="nc-at">@</span>${team('h')}</div>
+    <div class="nc-pick"><span class="pick-k">Prono</span><b>${esc(mp.label)}</b><span class="odd">${odd(mp.odds)}${mp.est ? '≈' : ''}</span>${conf(nbaStars(mp.p))}
+      ${g.state === 'in' ? liveTag(st) + liveTag(stT) : g.completed ? nbaVerdict(g, 'ML') : `<span class="tag">≈ ${Math.round(p.total)} pts</span>`}${g.cup ? '<span class="tag brand">🏆 Cup</span>' : ''}</div>
+    ${alerts.length ? `<div class="nc-alerts">${alerts.map((a) => `<span class="tag ${a.cls}">${esc(a.t)}</span>`).join('')}</div>` : ''}
   </article>`;
 }
 
@@ -1201,20 +1226,38 @@ function nightHtml() {
 
 // ---------- onglets NBA ----------
 let nbaNight = null;
+const nightShort = (k, cur) => { const d = Math.round((noon(k) - noon(cur)) / 864e5); if (d === 0) return 'Ce soir'; if (d === -1) return 'Hier'; if (d === 1) return 'Demain'; const a = noon(k); return fWd.format(a).replace('.', '') + ' ' + a.getUTCDate(); };
+function nbaBestBet(gs) {
+  const legs = gs.filter((g) => g.state === 'pre').flatMap((g) => nbaLegs(g).filter((l) => l.odds >= 1.3 && !(l.kind === 'PROP' && g.props.find((x) => l.id.endsWith(x.pid + ':' + x.stat + ':' + x.line))?.injured)));
+  return legs.sort((a, b) => b.p - a.p)[0] || null;
+}
 function renderNbaMatchs() {
-  const nights = [...new Set(NB.games.map((g) => nightKeyNba(g.date)))].sort();
   const cur = nightKeyNba(Date.now());
+  const detailed = new Set(NB.games.map((g) => nightKeyNba(g.date)));
+  const nights = [...new Set([...detailed, ...(NB.week || []).map((g) => nightKeyNba(g.date))])].filter((k) => k >= addDays(cur, -1)).sort().slice(0, 8);
   if (!nbaNight || !nights.includes(nbaNight)) nbaNight = nights.includes(cur) ? cur : (nights.find((k) => k > cur) || nights[nights.length - 1]);
-  const name = (k) => (k === cur ? 'Cette nuit' : k < cur ? 'Nuit dernière' : 'Nuit suivante');
-  const gs = NB.games.filter((g) => nightKeyNba(g.date) === nbaNight).sort((a, b) => a.date.localeCompare(b.date));
-  const live = gs.filter((g) => g.state === 'in').length, done = gs.filter((g) => g.completed).length;
-  let html = '<div class="segmented night-seg">' + nights.map((k) => '<button class="' + (k === nbaNight ? 'active' : '') + '" data-night="' + k + '"><b>' + name(k) + '</b><small>' + esc(nightLabel(k).replace('Nuit du ', '')) + '</small></button>').join('') + '</div>';
-  html += '<div class="day-head">🏀 ' + esc(nightLabel(nbaNight)) + ' <span class="small muted">' + gs.length + ' matchs · heure de Paris' + (live ? ' · <span style="color:var(--live)">' + live + ' en direct</span>' : '') + (done === gs.length && gs.length ? ' · terminés' : '') + '</span></div>';
-  // nuit terminée : meilleur joueur de chaque match
-  const tops = new Map((NB.night || []).map((n) => [n.id, n.top]));
-  html += '<div class="mlist">' + gs.map((g) => nbaCard(g) + (g.completed && tops.get(g.id) ? '<div class="top-line">⭐ ' + esc(tops.get(g.id).name) + ' : ' + tops.get(g.id).pts + ' pts, ' + tops.get(g.id).reb + ' reb, ' + tops.get(g.id).ast + ' pd</div>' : '')).join('') + '</div>';
-  view.innerHTML = gs.length ? html : html + '<div class="card empty">Pas de match cette nuit.</div>';
-  view.querySelectorAll('[data-night]').forEach((b) => b.onclick = () => { nbaNight = b.dataset.night; render(); });
+  let html = '<div class="night-scroll">' + nights.map((k) => `<button class="${k === nbaNight ? 'active' : ''}" data-night="${k}"><b>${nightShort(k, cur)}</b><small>${(NB.games.filter((g) => nightKeyNba(g.date) === k).length || (NB.week || []).filter((g) => nightKeyNba(g.date) === k).length)} matchs</small></button>`).join('') + '</div>';
+  if (detailed.has(nbaNight)) {
+    const gs = NB.games.filter((g) => nightKeyNba(g.date) === nbaNight).sort((a, b) => a.date.localeCompare(b.date));
+    const live = gs.filter((g) => g.state === 'in').length;
+    const best = nbaBestBet(gs);
+    if (best) html += `<div class="card best-bet"><div class="eyebrow">🔒 Le coup sûr de la nuit ${info('solides')}</div>
+      <div class="bb-row" data-nba="${best.g.id}">${best.head ? img(best.head, 'pc-photo') : img((best.g.picks[0].key === 'h' ? best.g.h : best.g.a).logo, 'pc-photo')}<div style="min-width:0"><b>${esc(best.label)}</b><small>${esc(best.match)} · ${fTime.format(new Date(best.date))}</small></div>
+      <div class="pc-right"><b class="sure-p">${pctN(best.p)} %</b><span class="solid-odd">${odd(best.odds)}${best.est ? '≈' : ''}</span><button class="add" data-add="${esc(best.id)}">+</button></div></div>
+      <p class="note" style="margin:6px 0 0">Le pari le plus probable de la nuit à cote 1,30 ou plus, tous types confondus.</p></div>`;
+    html += `<div class="day-head">🏀 ${esc(nightLabel(nbaNight))} <span class="small muted">${gs.length} matchs · heure de Paris${live ? ` · <span style="color:var(--live)">${live} en direct</span>` : ''}</span></div>`;
+    const tops = new Map((NB.night || []).map((n) => [n.id, n.top]));
+    html += '<div class="mlist">' + gs.map((g) => nbaCard(g) + (g.completed && tops.get(g.id) ? `<div class="top-line">⭐ ${esc(tops.get(g.id).name)} : ${tops.get(g.id).pts} pts, ${tops.get(g.id).reb} reb, ${tops.get(g.id).ast} pd</div>` : '')).join('') + '</div>';
+  } else {
+    const gs = (NB.week || []).filter((g) => nightKeyNba(g.date) === nbaNight).sort((a, b) => a.date.localeCompare(b.date));
+    html += `<div class="day-head">🏀 ${esc(nightLabel(nbaNight))} <span class="small muted">${gs.length} matchs · heure de Paris</span></div>
+      <p class="note">Chances calculées à l'avance. Les cotes, les blessés et les paris joueurs arrivent la veille du match. 😴 = 2e match en 2 soirs.</p>
+      <div class="card" style="overflow:hidden">${gs.map((g) => { const fav = g.pH >= 0.5 ? g.h : g.a, pf = Math.max(g.pH, 1 - g.pH);
+        return `<div class="mini nba-mini"><div class="t">${fTime.format(new Date(g.date))}</div><div class="n">${img(g.a.logo)}${esc(g.a.abbr)} <span class="muted">@</span> ${img(g.h.logo)}${esc(g.h.abbr)}${g.b2b.length ? ` <span class="tag big" style="padding:2px 6px">😴 ${esc(g.b2b.join(', '))}</span>` : ''}${g.cup ? ' 🏆' : ''}</div><div style="text-align:right"><b>${esc(fav.abbr)} ${pctN(pf)} %</b><div class="small muted">≈ ${g.total} pts</div></div></div>`; }).join('')}</div>`;
+  }
+  view.innerHTML = html;
+  view.querySelectorAll('[data-night]').forEach((b) => b.onclick = () => { nbaNight = b.dataset.night; haptic('tick'); render(); });
+  view.querySelector('.night-scroll .active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
 }
 function renderNbaSemaine() {
   const week = (NB.week || []).slice().sort((a, b) => a.date.localeCompare(b.date));
@@ -1230,14 +1273,64 @@ function renderNbaSemaine() {
   }
   view.innerHTML = nights.length ? html : '<div class="card empty">Pas de match NBA dans les 7 prochains jours.</div>';
 }
-function renderNbaCombis() {
-  const props = NB.games.filter((g) => g.state === 'pre').flatMap((g) => g.props.map((p) => ({ ...p, g }))).filter((p) => p.p >= 0.6 && !p.injured).sort((a, b) => b.p - a.p).slice(0, 20);
-  view.innerHTML = `<h2>🏀 Combinés NBA</h2>${nbaComboHtml()}${nbaSolidHtml(12)}
-    <h2>⛹️ Paris joueurs de la nuit</h2><p class="note">Probabilités vérifiées sur 50 000 paris passés (annoncé 74 % → réel 74 %). Cotes ≈ estimées : ESPN ne donne pas les cotes joueurs.</p>
-    <div class="card" style="overflow:hidden">${props.map((p) => `<div class="player" data-nba="${p.g.id}" style="grid-template-columns:auto minmax(0,1fr) auto auto">${img(p.head, 'logo', 'width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--surface-2)')}<div class="pn"><b>${esc(p.label)}</b><small>${esc(p.g.a.abbr)} @ ${esc(p.g.h.abbr)} · projection ${String(p.proj).replace('.', ',')}</small></div><span class="v">${pct(p.p)}</span><button class="add" data-add="${esc(`nba|${p.g.id}|PROP|${p.pid}:${p.stat}:${p.line}`)}">+</button></div>`).join('') || '<div class="empty">Pas encore de paris joueurs.</div>'}</div>
-    <p class="note">Ton combiné (foot + NBA) se trouve dans ⚽ Foot → Combinés → Mon combiné.</p>`;
+// trois combinés prêts à jouer : prudent (≈ 2), équilibré (≈ 3), audacieux (≈ 5) ; un pari par match
+const NBA_PROFILES = [
+  { k: 'prudent', icon: '🛡️', name: 'Prudent', target: 2, lo: 1.15, hi: 1.45 },
+  { k: 'equilibre', icon: '⚖️', name: 'Équilibré', target: 3, lo: 1.3, hi: 1.7 },
+  { k: 'audacieux', icon: '🚀', name: 'Audacieux', target: 5, lo: 1.5, hi: 2.2 },
+];
+function nbaBuildCombo(pr, night) {
+  const gs = NB.games.filter((g) => g.state === 'pre' && nightKeyNba(g.date) === night);
+  const pool = gs.flatMap((g) => nbaLegs(g).filter((l) => l.odds >= pr.lo && l.odds <= pr.hi && l.p >= 0.45 && !(l.kind === 'PROP' && g.props.find((x) => l.id.endsWith(x.pid + ':' + x.stat + ':' + x.line))?.injured)))
+    .sort((a, b) => b.p * Math.log(b.odds) - a.p * Math.log(a.odds) || b.p - a.p);
+  const legs = [], usedG = new Set(); let odds = 1;
+  for (const l of pool) { if (odds >= pr.target * 0.9 || legs.length >= 6) break; if (usedG.has(l.g.id) || odds * l.odds > pr.target * 1.25) continue; legs.push(l); usedG.add(l.g.id); odds *= l.odds; }
+  if (odds < pr.target * 0.85 || legs.length < 2) return null;
+  return { legs, odds, p: legs.reduce((t, l) => t * l.p, 1) };
 }
-const pState = { stat: 'all', game: 'all', sort: 'p', max: 30, band: '1.5-1.8' };
+function shareCombo(title, legs, odds) {
+  const txt = `🏀 ${title} · cote ${odd(odds)}\n` + legs.map((l) => `• ${l.label.replace('🏀 ', '')} (${l.match}) ${odd(l.odds)}`).join('\n') + '\n\nLayan Pronos : ' + location.href.split('#')[0];
+  haptic('light');
+  if (navigator.share) navigator.share({ title, text: txt }).catch(() => {});
+  else navigator.clipboard?.writeText(txt).then(() => toast('Combiné copié, colle-le à tes potes'), () => toast('Copie impossible'));
+}
+let nbaProfile = 'equilibre';
+function renderNbaCombis() {
+  const cur = nightKeyNba(Date.now());
+  const night = [...new Set(NB.games.filter((g) => g.state === 'pre').map((g) => nightKeyNba(g.date)))].sort()[0];
+  const pr = NBA_PROFILES.find((x) => x.k === nbaProfile);
+  const c = night ? nbaBuildCombo(pr, night) : null;
+  let html = `<h2>🏀 Combinés NBA</h2>
+    <div class="segmented prof-seg">${NBA_PROFILES.map((x) => `<button class="${x.k === nbaProfile ? 'active' : ''}" data-prof="${x.k}"><b>${x.icon} ${x.name}</b><small>cote ≈ ${x.target}</small></button>`).join('')}</div>`;
+  html += c ? `<div class="card combo daily"><div class="row-between"><div><div class="eyebrow">${pr.icon} ${pr.name} · ${esc(nightLabel(night))}</div><div class="combo-total">${odd(c.odds)}</div></div>
+      <div class="ring" style="--p:${Math.round(c.p * 100)};background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--surface-3) 0)"><span style="background:var(--surface);color:var(--text)">${pctN(c.p)}%</span></div></div>
+      <div class="combo-legs">${c.legs.map((l) => `<div class="leg" data-nba="${l.g.id}"><div style="min-width:0"><small>${esc(l.match)} · ${fTime.format(new Date(l.date))} · ${NBA_TYPES[l.kind]}</small><b>${esc(l.label)}</b> <span class="small muted">${pct(l.p)}</span></div><span class="o">${odd(l.odds)}${l.est ? '≈' : ''}</span></div>`).join('')}</div>
+      <div class="row-between"><span class="small muted">10 € → <b>${(10 * c.odds).toFixed(2).replace('.', ',')} €</b></span><span style="display:flex;gap:8px"><button class="btn-sm ghost" id="shareProf">📤 Partager</button><button class="btn-sm" id="addProf">+ Mon combiné</button></span></div></div>`
+    : '<div class="card empty">Pas assez de matchs à venir pour ce combiné.</div>';
+  html += `<p class="note">${pr.k === 'prudent' ? 'Peu de paris, très probables : passe souvent, rapporte peu.' : pr.k === 'equilibre' ? 'Le bon compromis entre chances et gain.' : 'Plus de risque pour un gros gain : passe rarement.'} Un seul pari par match. Recalculé à chaque mise à jour.</p>`;
+  // mon combiné, suivi en direct
+  const mine = my.filter((l) => l.id.startsWith('nba|'));
+  if (mine.length) {
+    const tot = mine.reduce((t, l) => t * l.odds, 1);
+    const row = (l) => { const [, gid, type, key] = l.id.split('|'); const g = NB.games.find((x) => x.id === gid);
+      let st = '<span class="o">' + odd(l.odds) + (l.est ? '≈' : '') + '</span>';
+      if (g?.state === 'in') st = type === 'PROP' ? '<span class="tag">⏳ en cours</span>' : liveTag(nbaLiveStatus(g, type, key));
+      else if (g?.completed) { const gr = g.graded?.find((x) => x.type === type && x.key === key); st = gr?.win === true ? '<span class="tag win">✓</span>' : gr?.win === false ? '<span class="tag lose">✗</span>' : type === 'ML' ? ((key === 'h') === (g.hs > g.as) ? '<span class="tag win">✓</span>' : '<span class="tag lose">✗</span>') : '<span class="tag">⏳ corrigé demain</span>'; }
+      return `<div class="leg" ${g ? `data-nba="${gid}"` : ''}><div style="min-width:0"><small>${esc(l.match || '')}${g ? ' · ' + (g.state === 'in' ? `<span style="color:var(--live)">QT${g.period} ${esc(g.clock || '')} · ${g.as}-${g.hs}</span>` : g.completed ? `${g.as}-${g.hs}` : fTime.format(new Date(g.date))) : ''}</small><b>${esc(l.label)}</b></div>${st}</div>`; };
+    html += `<h2>🎟️ Mon combiné NBA</h2><div class="card combo"><div class="row-between"><div class="combo-total">${odd(tot)}</div><button class="btn-sm ghost" id="shareMine">📤 Partager</button></div>
+      <div class="combo-legs">${mine.map(row).join('')}</div><p class="note" style="margin:6px 0 0">Suivi en direct pendant les matchs (vainqueur et total). Pour modifier, va dans ⚽ Foot → Combinés → Mon combiné.</p></div>`;
+  }
+  html += '<h2>📅 Le combiné du jour (suivi)</h2>' + nbaComboHtml();
+  view.innerHTML = html;
+  view.querySelectorAll('[data-prof]').forEach((b) => b.onclick = () => { nbaProfile = b.dataset.prof; haptic('tick'); render(); });
+  if (c) {
+    $('#addProf').onclick = () => { c.legs.forEach((l) => addLeg(l.id, true)); toast(`${c.legs.length} paris ajoutés à ton combiné`); updateMyCount(); render(); };
+    $('#shareProf').onclick = () => shareCombo(`Combiné NBA ${pr.name}`, c.legs, c.odds);
+  }
+  $('#shareMine')?.addEventListener('click', () => shareCombo('Mon combiné NBA', mine, mine.reduce((t, l) => t * l.odds, 1)));
+  view.querySelectorAll('[data-addall]').forEach((b) => b.onclick = () => { const ids = b.dataset.addall.split(','); ids.forEach((id) => addLeg(id, true)); toast(`${ids.length} paris ajoutés à ton combiné`); updateMyCount(); render(); });
+}
+const pState = { stat: 'all', game: 'all', sort: 'p', max: 30, band: '1.5-1.8', only: 'all', q: '' };
 const P_BANDS = [['all', 'Toutes', 1.3, 99], ['1.3-1.5', '1,30 – 1,50', 1.3, 1.5], ['1.5-1.8', '1,50 – 1,80', 1.5, 1.8], ['1.8-2.2', '1,80 – 2,20', 1.8, 2.2]];
 const STAT_NAME = { pts: 'Points', reb: 'Rebonds', ast: 'Passes', tpm: '3 points', dd: 'Double-double', td: 'Triple-double' };
 function renderNbaJoueurs() {
@@ -1246,6 +1339,10 @@ function renderNbaJoueurs() {
   let list = games.flatMap((g) => g.props.filter((p) => p.odds >= band[2] && p.odds < band[3]).map((p) => ({ ...p, g })));
   if (pState.stat !== 'all') list = list.filter((p) => p.stat === pState.stat || (pState.stat === 'dd' && p.stat === 'td'));
   if (pState.game !== 'all') list = list.filter((p) => p.g.id === pState.game);
+  if (pState.only === 'serie') list = list.filter((p) => (p.last10 || []).length >= 8 && p.hits10 >= 0.8 * p.last10.length);
+  if (pState.only === 'abs') list = list.filter((p) => p.mates?.length);
+  const qn = (x) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  if (pState.q) list = list.filter((p) => qn(p.name).includes(qn(pState.q)));
   const formRate = (p) => (p.last10?.length ? p.hits10 / p.last10.length : 0);
   list.sort(pState.sort === 'odds' ? (a, b) => b.odds - a.odds : pState.sort === 'form' ? (a, b) => formRate(b) - formRate(a) || b.p - a.p : (a, b) => b.p - a.p);
   const chip = (k, l) => '<button class="chip ' + (pState.stat === k ? 'active' : '') + '" data-pstat="' + k + '">' + l + '</button>';
@@ -1272,28 +1369,47 @@ function renderNbaJoueurs() {
     + '<div class="pc-bet"><div><div class="pr-k">' + esc(STAT_NAME[p.stat] || '') + '</div><b class="pc-label">' + esc(p.short || p.label) + '</b>' + (p.bool ? '' : '<div class="small muted">Projection : ' + String(p.proj).replace('.', ',') + '</div>') + '</div>'
     + '<div class="pc-right"><b class="sure-p">' + pctN(p.p) + ' %</b><span class="solid-odd">' + odd(p.odds) + '≈</span><button class="add" data-add="' + esc('nba|' + p.g.id + '|PROP|' + p.pid + ':' + p.stat + ':' + p.line) + '">+</button></div></div>'
     + '<div class="pr-row"><span class="pr-k">10 derniers matchs</span><span><b>' + p.hits10 + '/' + (p.last10 || []).length + '</b> ' + (p.bool ? 'réussis' : 'au-dessus de ' + String(p.line).replace('.', ',')) + '</span></div>' + bars(p)
-    + h2hTxt(p) + oppTxt(p) + '</div>';
+    + h2hTxt(p) + oppTxt(p) + (p.mates?.length ? '<div class="pr-row"><span class="pr-k">Absence</span><span class="up">🚑 sans ' + esc(p.mates.join(' ni ')) + ' : plus de ballons</span></div>' : '') + '</div>';
   view.innerHTML = '<h2>⛹️ Paris joueurs ' + info('modele') + '</h2>'
     + '<p class="note">Cote 1,30 minimum. Probabilités vérifiées sur 550 000 paris passés (annoncé 55 % → réel 55 %), en tenant compte de l\'adversaire. Cotes ≈ estimées : ESPN ne donne pas les cotes joueurs.</p>'
     + '<div class="odds-bands"><span class="pr-k">Cote</span><div class="segmented">' + P_BANDS.map((b) => '<button class="' + (pState.band === b[0] ? 'active' : '') + '" data-pband="' + b[0] + '">' + b[1] + '</button>').join('') + '</div></div>'
+    + '<div class="p-tools"><input id="pSearch" type="search" placeholder="🔍 Chercher un joueur" value="' + esc(pState.q) + '"><div class="chips">' + [['all', 'Tous les paris'], ['serie', '🔥 Série 8/10+'], ['abs', '🚑 Profite d’une absence']].map(([k, l]) => '<button class="chip ' + (pState.only === k ? 'active' : '') + '" data-ponly="' + k + '">' + l + '</button>').join('') + '</div></div>'
     + '<div class="filters"><div class="chips">' + chip('all', 'Tous') + chip('pts', 'Points') + chip('reb', 'Rebonds') + chip('ast', 'Passes') + chip('tpm', '3 points') + chip('dd', 'Double-double') + '</div>'
     + '<select id="pGame"><option value="all">Tous les matchs</option>' + games.map((g) => '<option value="' + g.id + '" ' + (pState.game === g.id ? 'selected' : '') + '>' + esc(g.a.abbr + ' @ ' + g.h.abbr) + ' · ' + fTime.format(new Date(g.date)) + '</option>').join('') + '</select>'
     + '<div class="segmented">' + seg('p', 'Proba') + seg('odds', 'Cote') + seg('form', 'Forme') + '</div></div>'
     + (list.length ? list.slice(0, pState.max).map(card).join('') + (list.length > pState.max ? '<button class="btn-sm ghost more-btn" id="pMore">Voir plus (' + (list.length - pState.max) + ')</button>' : '') : '<div class="card empty">Aucun pari joueur dans cette tranche de cote pour ce choix.</div>');
   view.querySelectorAll('[data-pstat]').forEach((b) => b.onclick = () => { pState.stat = b.dataset.pstat; pState.max = 30; render(); });
+  view.querySelectorAll('[data-ponly]').forEach((b) => b.onclick = () => { pState.only = b.dataset.ponly; pState.max = 30; haptic('tick'); render(); });
+  const se = $('#pSearch'); let tmo; se.oninput = () => { clearTimeout(tmo); tmo = setTimeout(() => { pState.q = se.value.trim(); pState.max = 30; render(); const n = $('#pSearch'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
   view.querySelectorAll('[data-pband]').forEach((b) => b.onclick = () => { pState.band = b.dataset.pband; pState.max = 30; render(); });
   view.querySelectorAll('[data-psort]').forEach((b) => b.onclick = () => { pState.sort = b.dataset.psort; render(); });
   $('#pGame').onchange = (e) => { pState.game = e.target.value; pState.max = 30; render(); };
   $('#pMore')?.addEventListener('click', () => { pState.max += 30; render(); });
 }
+let nbaDefStat = 'pts';
 function renderNbaClassements() {
   const seg = (k, l) => `<button class="${nbaStand === k ? 'active' : ''}" data-nbst="${k}">${l}</button>`;
+  const allRows = NB.standings.flatMap((s) => s.rows);
   let body = '';
   if (nbaStand === 'est' || nbaStand === 'ouest') {
-    const conf = NB.standings.find((s) => (nbaStand === 'est' ? /Est/ : /Ouest/).test(s.name));
-    body = conf ? `<div class="card table-wrap"><table><thead><tr><th class="zone"></th><th>#</th><th class="l">Équipe</th><th>V-D</th><th>%</th><th>Écart</th><th>Série</th><th>10 der.</th><th>Dom.</th><th>Ext.</th></tr></thead><tbody>
-      ${conf.rows.map((r) => `<tr><td class="zone" style="background:${r.seed <= 6 ? 'var(--win)' : r.seed <= 10 ? 'var(--gold)' : 'transparent'}"></td><td><span class="pos">${r.seed}</span></td><td class="l"><div class="team">${img(r.logo)}<span>${esc(r.short)}</span></div></td><td><b>${r.w}-${r.l}</b></td><td>${esc(r.pct)}</td><td>${esc(r.gb)}</td><td>${esc(r.streak)}</td><td>${esc(r.l10)}</td><td>${esc(r.home)}</td><td>${esc(r.road)}</td></tr>`).join('')}</tbody></table></div>
-      <div class="note"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--win)"></span> Playoffs directs (1 à 6) · <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--gold)"></span> Play-in (7 à 10)</div>` : '';
+    const cf = NB.standings.find((s) => (nbaStand === 'est' ? /Est/ : /Ouest/).test(s.name));
+    const zc = (seed) => (seed <= 6 ? 'var(--win)' : seed <= 10 ? 'var(--gold)' : 'var(--lose)');
+    body = cf ? `<div class="card table-wrap"><table><thead><tr><th class="zone"></th><th>#</th><th class="l">Équipe</th><th>V-D</th><th>%</th><th>Écart</th><th>Série</th><th>10 der.</th><th>Dom.</th><th>Ext.</th></tr></thead><tbody>
+      ${cf.rows.map((r) => `<tr class="${r.seed === 6 || r.seed === 10 ? 'cut' : ''}"><td class="zone" style="background:${zc(r.seed)}"></td><td><span class="pos">${r.seed}</span></td><td class="l"><div class="team">${img(r.logo)}<span>${esc(r.short)}</span></div></td><td><b>${r.w}-${r.l}</b></td><td>${esc(r.pct)}</td><td>${esc(r.gb)}</td><td>${esc(r.streak)}</td><td>${esc(r.l10)}</td><td>${esc(r.home)}</td><td>${esc(r.road)}</td></tr>`).join('')}</tbody></table></div>
+      <div class="note legend"><span><i style="background:var(--win)"></i>Playoffs (1 à 6)</span><span><i style="background:var(--gold)"></i>Play-in (7 à 10)</span><span><i style="background:var(--lose)"></i>Éliminé (11 à 15)</span></div>` : '';
+  } else if (nbaStand === 'forme') {
+    const w10 = (r) => +(String(r.l10 || '0-0').split('-')[0]);
+    const strk = (r) => { const m = /([WL])(\d+)/.exec(r.streak || ''); return m ? (m[1] === 'W' ? +m[2] : -m[2]) : 0; };
+    const rows = allRows.slice().sort((a, b) => w10(b) - w10(a) || strk(b) - strk(a));
+    body = `<p class="note">Victoires sur les 10 derniers matchs, toutes conférences. 🔥 = au moins 3 victoires de suite, 🧊 = au moins 3 défaites de suite.</p><div class="card" style="overflow:hidden">${rows.map((r, i) => `<div class="rank-row form-row"><span class="pos">${i + 1}</span><div class="who" style="display:flex;gap:8px;align-items:center">${img(r.logo)}<b>${esc(r.short)}</b></div>
+      <div class="f-bar"><i style="width:${w10(r) * 10}%;background:${w10(r) >= 7 ? 'var(--win)' : w10(r) >= 4 ? 'var(--gold)' : 'var(--lose)'}"></i></div><span class="big">${w10(r)}/10 ${strk(r) >= 3 ? '🔥' : strk(r) <= -3 ? '🧊' : ''}</span></div>`).join('')}</div>`;
+  } else if (nbaStand === 'def') {
+    const D = NB.defense || {}, lab = { pts: 'points', reb: 'rebonds', ast: 'passes', tpm: 'paniers à 3 pts' };
+    const rows = Object.entries(D).map(([id, d]) => ({ t: NB.teams[id] || {}, v: d[nbaDefStat] })).filter((x) => x.t.abbr).sort((a, b) => a.v - b.v);
+    const avg = rows.reduce((t, x) => t + x.v, 0) / (rows.length || 1);
+    body = `<div class="chips" style="margin:6px 0 10px">${Object.entries({ pts: 'Points', reb: 'Rebonds', ast: 'Passes', tpm: '3 points' }).map(([k, l]) => `<button class="chip ${nbaDefStat === k ? 'active' : ''}" data-defst="${k}">${l}</button>`).join('')}</div>
+      <p class="note">Ce que chaque équipe laisse à ses adversaires par match (${lab[nbaDefStat]}). En haut, les meilleures défenses. En bas, les plus faibles : bon pour les paris joueurs <b>plus de</b>.</p>
+      <div class="card" style="overflow:hidden">${rows.map((x, i) => { const d = Math.round((x.v / avg - 1) * 100); return `<div class="rank-row"><span class="pos">${i + 1}</span><div class="who" style="display:flex;gap:8px;align-items:center">${img(x.t.logo)}<b>${esc(x.t.short)}</b></div><span class="${d > 3 ? 'down' : d < -3 ? 'up' : 'muted'} small">${d > 0 ? '+' : ''}${d} %</span><span class="big">${String(x.v.toFixed(1)).replace('.', ',')}</span></div>`; }).join('')}</div>`;
   } else if (nbaStand === 'lead') {
     const L = NB.leaders, team = (id) => NB.teams[id] || {};
     body = ['pts', 'reb', 'ast'].map((k) => '<h3>' + { pts: 'Meilleurs marqueurs', reb: 'Meilleurs rebondeurs', ast: 'Meilleurs passeurs' }[k] + '</h3><div class="card" style="overflow:hidden">' + (L[k] || []).slice(0, 10).map((p, i) => '<div class="rank-row"><span class="pos">' + (i + 1) + '</span><div class="who" style="display:flex;gap:10px;align-items:center">' + img(p.head, 'logo', 'width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--surface-2)') + '<div style="min-width:0"><b>' + esc(p.name) + '</b><small>' + img(team(p.team).logo, '') + esc(team(p.team).short || '') + '</small></div></div><span></span><span class="big">' + String(p.v).replace('.', ',') + '</span></div>').join('') + '</div>').join('');
@@ -1305,22 +1421,35 @@ function renderNbaClassements() {
     for (const g of NB.playoffs || []) { const k = [g.h.id, g.a.id].sort().join('-'); if (!bySeries.has(k)) bySeries.set(k, []); bySeries.get(k).push(g); }
     body = bySeries.size ? [...bySeries.values()].map((gs) => { const l = gs[gs.length - 1]; return `<div class="card pad section"><div class="row-between"><b style="display:flex;gap:8px;align-items:center">${img(l.h.logo)}${esc(l.h.short)} – ${esc(l.a.short)}${img(l.a.logo)}</b><span class="tag brand">${esc(l.series?.summary || '')}</span></div><div class="small muted" style="margin-top:6px">${gs.map((g) => g.completed ? `${g.a.abbr} ${g.as}-${g.hs} ${g.h.abbr}` : fDayShort.format(new Date(g.date))).join(' · ')}</div></div>`; }).join('') : '<div class="card empty">🏆 Les playoffs commencent mi-avril. Le tableau des séries s\'affichera ici.</div>';
   }
-  view.innerHTML = `<h2>🏆 Classements NBA</h2><div class="filters"><div class="segmented" style="flex-wrap:wrap">${seg('est', 'Est')}${seg('ouest', 'Ouest')}${seg('lead', 'Joueurs')}${seg('cup', 'NBA Cup')}${seg('po', 'Playoffs')}</div></div>${body}`;
-  view.querySelectorAll('[data-nbst]').forEach((b) => b.onclick = () => { nbaStand = b.dataset.nbst; render(); });
+  view.innerHTML = `<h2>🏆 Classements NBA</h2><div class="filters"><div class="seg-scroll segmented">${seg('est', 'Est')}${seg('ouest', 'Ouest')}${seg('forme', 'Forme')}${seg('def', 'Défenses')}${seg('lead', 'Joueurs')}${seg('cup', 'NBA Cup')}${seg('po', 'Playoffs')}</div></div>${body}`;
+  view.querySelectorAll('[data-nbst]').forEach((b) => b.onclick = () => { nbaStand = b.dataset.nbst; haptic('tick'); render(); });
+  view.querySelectorAll('[data-defst]').forEach((b) => b.onclick = () => { nbaDefStat = b.dataset.defst; render(); });
 }
 function renderNbaPerf() {
-  const done = Object.values(NBH).filter((h) => h.result);
-  const picks = done.flatMap((h) => h.picks.filter((p) => p.win != null));
-  const agg = (arr) => ({ n: arr.length, w: arr.filter((p) => p.win).length });
-  const ml = agg(picks.filter((p) => p.type === 'ML')), tot = agg(picks.filter((p) => p.type === 'TOT'));
+  const done = Object.values(NBH).filter((h) => h.result).sort((a, b) => a.date.localeCompare(b.date));
+  const picks = done.flatMap((h) => h.picks.filter((p) => p.win != null).map((p) => ({ ...p, date: h.date })));
+  const props = done.flatMap((h) => (h.props || []).filter((p) => p.win != null).map((p) => ({ ...p, date: h.date })));
+  const agg = (arr) => ({ n: arr.length, w: arr.filter((p) => p.win).length, ann: arr.reduce((t, p) => t + p.p, 0) / (arr.length || 1), gain: arr.reduce((t, p) => t + (p.win ? 10 * p.odds - 10 : -10), 0) });
+  const types = [['🏆 Vainqueur', picks.filter((p) => p.type === 'ML')], ['🔢 Total de points', picks.filter((p) => p.type === 'TOT')],
+    ['⛹️ Points', props.filter((p) => p.stat === 'pts')], ['🙌 Rebonds', props.filter((p) => p.stat === 'reb')], ['🎯 Passes', props.filter((p) => p.stat === 'ast')], ['👌 3 points', props.filter((p) => p.stat === 'tpm')], ['✌️ Double-double', props.filter((p) => p.stat === 'dd' || p.stat === 'td')]]
+    .map(([l, a]) => [l, agg(a)]).filter(([, a]) => a.n);
   const cb = Object.values(NBC).filter((c) => c.result), cbw = cb.filter((c) => c.result.win).length;
-  const kpi = (v, l, r) => `<div class="card kpi">${r != null ? `<div class="ring" style="--p:${pctN(r)}"><span>${pctN(r)}%</span></div>` : ''}<div><div class="v">${v}</div><div class="l">${l}</div></div></div>`;
+  const cbGain = cb.reduce((t, c) => t + (c.result.win ? 10 * c.odds - 10 : -10), 0), mlGain = agg(picks.filter((p) => p.type === 'ML')).gain;
+  const eur = (v) => `<b class="${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '+' : ''}${v.toFixed(2).replace('.', ',')} €</b>`;
+  // réussite semaine par semaine (vainqueurs + totaux + joueurs)
+  const weeks = new Map(); for (const p of [...picks, ...props]) { const k = isoWeek(p.date); const w = weeks.get(k) || { n: 0, w: 0 }; w.n++; if (p.win) w.w++; weeks.set(k, w); }
+  const wk = [...weeks].sort((a, b) => a[0].localeCompare(b[0])).slice(-12);
+  const chart = wk.length ? `<div class="card pad"><div class="wk-chart">${wk.map(([k, w]) => `<div class="wk"><span class="wk-v">${Math.round(100 * w.w / w.n)}%</span><i style="height:${Math.max(6, 100 * w.w / w.n)}%;background:${w.w / w.n >= 0.6 ? 'var(--win)' : w.w / w.n >= 0.5 ? 'var(--gold)' : 'var(--lose)'}"></i><small>S${k.split('-S')[1]}</small></div>`).join('')}</div><p class="note" style="margin:8px 0 0">Part des pronos gagnés chaque semaine (tous types).</p></div>` : '';
   const cal = NBP?.calibration ? Object.entries(NBP.calibration).sort().map(([k, c]) => `<tr><td class="l">${k} %</td><td>${pct(c.announced)}</td><td><b>${pct(c.real)}</b></td><td>${c.n}</td></tr>`).join('') : '';
-  view.innerHTML = `<h2>📈 Performance NBA</h2><div class="kpis">
-      ${kpi(`${ml.w}/${ml.n}`, 'Vainqueurs trouvés', ml.n ? ml.w / ml.n : null)}${kpi(`${tot.w}/${tot.n}`, 'Total de points', tot.n ? tot.w / tot.n : null)}${kpi(`${cbw}/${cb.length}`, 'Combinés NBA du jour passés', cb.length ? cbw / cb.length : null)}</div>
-    ${!picks.length ? '<p class="note">Le suivi NBA démarre : les pronos sont enregistrés avant chaque match et corrigés le matin.</p>' : ''}
+  view.innerHTML = `<h2>📈 Bilan NBA</h2>
+    <div class="kpis"><div class="card kpi"><div><div class="v">${eur(cbGain)}</div><div class="l">Si tu avais misé 10 € sur chaque combiné du jour (${cbw}/${cb.length} gagnés)</div></div></div>
+      <div class="card kpi"><div><div class="v">${eur(mlGain)}</div><div class="l">Si tu avais misé 10 € sur chaque prono vainqueur</div></div></div></div>
+    <h3>Réussite par type de pari</h3>
+    ${types.length ? `<div class="card table-wrap"><table><thead><tr><th class="l">Type</th><th>Gagnés</th><th>Réussite</th><th>Annoncé</th><th>10 €/pari</th></tr></thead><tbody>${types.map(([l, a]) => `<tr><td class="l">${l}</td><td>${a.w}/${a.n}</td><td><b>${pct(a.w / a.n)}</b></td><td class="muted">${pct(a.ann)}</td><td>${eur(a.gain)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="note">« Annoncé » = la proba moyenne donnée avant les matchs. Si « Réussite » est proche, le modèle est honnête. Les paris joueurs sont suivis depuis le 1er décembre.</p>` : '<p class="note">Le suivi démarre : les pronos sont enregistrés avant chaque match et corrigés le matin.</p>'}
+    ${chart ? '<h3>Semaine par semaine</h3>' + chart : ''}
     ${cal ? `<h3>Test sur les saisons passées (${NBP.after?.n || ''} matchs)</h3><div class="card table-wrap"><table><thead><tr><th class="l">Chances annoncées</th><th>Moyenne annoncée</th><th>Réellement passé</th><th>Matchs</th></tr></thead><tbody>${cal}</tbody></table></div>
-    <p class="note">Sur 2 saisons, le modèle trouve le bon vainqueur ${NBP.after?.acc ?? '?'} % du temps, et ses pourcentages sont fiables : « 75 % » passe environ 3 fois sur 4. Réglé automatiquement chaque lundi.</p>` : ''}`;
+    <p class="note">Sur 2 saisons, le modèle trouve le bon vainqueur ${NBP.after?.acc ?? '?'} % du temps, et ses pourcentages sont fiables. Les paris joueurs ont été testés sur 550 000 paris passés. Réglé automatiquement chaque lundi.</p>` : ''}`;
 }
 
 // ---------- fiche d'un match NBA ----------
@@ -1332,12 +1461,12 @@ function openNbaGame(id) {
   modalDraw = () => {
     const g = NB.games.find((x) => x.id === id);
     if (!g) { body.innerHTML = '<div class="fiche-body"><div class="card empty">Match introuvable.</div></div>'; if (!g0) fetchNbaLive({ id }).then(() => {}); return; }
-    const tabs = [...(g.state !== 'pre' ? [['live', g.state === 'in' ? '● Direct' : 'Feuille de match']] : []), ['pronos', 'Pronos'], ['joueurs', 'Joueurs'], ['infos', 'Cinq & blessés']];
+    const tabs = [...(g.state !== 'pre' ? [['live', g.state === 'in' ? '● Direct' : 'Feuille de match']] : []), ['pronos', 'Pronos'], ['duel', 'Duel'], ['joueurs', 'Joueurs'], ['infos', 'Cinq & blessés']];
     const mid = g.state === 'pre' ? `<b>${fTime.format(new Date(g.date))}</b><small>${fDayShort.format(new Date(g.date))}</small>` : `<b>${g.hs} - ${g.as}</b><small>${g.state === 'in' ? `<i class="dot-live"></i> QT${g.period} ${esc(g.clock || '')}` : esc(g.detail || 'Terminé')}</small>`;
     body.innerHTML = `<div class="fiche-head nba-head"><div class="comp">🏀 NBA${g.cup ? ' · NBA Cup' : ''} · ${fDay.format(new Date(g.date))}</div><div class="head-fav"></div>
       <div class="fiche-teams"><div class="t"><span class="crest">${img(g.h.logo, '')}</span>${esc(g.h.short)}<small style="opacity:.85">${esc(g.rec?.h?.all || '')} · dom. ${esc(g.rec?.h?.home || '')}</small></div><div class="mid">${mid}</div><div class="t"><span class="crest">${img(g.a.logo, '')}</span>${esc(g.a.short)}<small style="opacity:.85">${esc(g.rec?.a?.all || '')} · ext. ${esc(g.rec?.a?.road || '')}</small></div></div></div>
       <div class="fiche-body"><div class="subtabs">${tabs.map(([k, l]) => `<button data-sub="${k}" class="${k === sub ? 'active' : ''}">${l}</button>`).join('')}</div>
-      <div>${({ live: nbaFicheLive, pronos: nbaFichePronos, joueurs: nbaFicheJoueurs, infos: nbaFicheInfos })[sub](g)}</div></div>`;
+      <div>${({ live: nbaFicheLive, pronos: nbaFichePronos, duel: nbaFicheDuel, joueurs: nbaFicheJoueurs, infos: nbaFicheInfos })[sub](g)}</div></div>`;
     body.querySelectorAll('[data-sub]').forEach((b) => b.onclick = () => { sub = b.dataset.sub; modalDraw(); });
     if (sub === 'live') fetchNbaLive(g);
   };
@@ -1356,9 +1485,30 @@ function nbaFichePronos(g) {
       <h3>Total de points</h3><div class="mk">${mkRow(`Plus de ${String(p.tLine).replace('.', ',')}`, p.pOver, g.oddsFr?.total?.[0])}${mkRow(`Moins de ${String(p.tLine).replace('.', ',')}`, 1 - p.pOver, g.oddsFr?.total?.[1], '', 'var(--draw)')}</div>
       <p class="note">Total attendu ≈ ${Math.round(p.total)} points${g.odds?.total ? ` · ligne du bookmaker ${String(g.odds.total.line).replace('.', ',')}` : ''}. Cotes : estimation France${g.odds?.src ? ` d'après ${esc(g.odds.src)}` : ' (pas encore de cotes : elles arrivent le jour du match)'}.</p></div>`;
 }
+// duel : les deux équipes côte à côte (forme, attaque, défense, repos)
+function nbaFicheDuel(g) {
+  const f = (s) => { const l = (g.form[s] || []).slice(0, 10); const sc = l.map((x) => String(x.s).split('-').map(Number)); const n = sc.length || 1;
+    return { w: l.filter((x) => x.w).length, n: l.length, pf: sc.reduce((t, x) => t + x[0], 0) / n, pa: sc.reduce((t, x) => t + x[1], 0) / n }; };
+  const H = f('h'), A = f('a'), D = NB.defense || {};
+  const rank = (id, k) => { const arr = Object.values(D).map((d) => d[k]).sort((a, b) => a - b); return D[id] ? arr.indexOf(D[id][k]) + 1 : null; };
+  const row = (label, a, b, fmtv = (v) => v, better = 'high') => { const na = +a, nb = +b, tot = Math.abs(na) + Math.abs(nb) || 1; const la = better === 'high' ? na > nb : na < nb, lb = better === 'high' ? nb > na : nb < na;
+    return `<div class="st-row"><div class="st-v ${la ? 'lead' : ''}">${fmtv(a)}</div><div class="st-mid"><div class="st-lab">${label}</div><div class="st-bar"><i style="width:${(Math.abs(na) / tot) * 100}%"></i><i style="width:${(Math.abs(nb) / tot) * 100}%"></i></div></div><div class="st-v ${lb ? 'lead' : ''}">${fmtv(b)}</div></div>`; };
+  const f1 = (v) => String((+v).toFixed(1)).replace('.', ',');
+  const r = g.pred.rest;
+  const rk = (k) => { const a = rank(g.h.id, k), b = rank(g.a.id, k); return a && b ? row('Défense ' + { pts: 'points', reb: 'rebonds', ast: 'passes', tpm: '3 pts' }[k] + ' (rang)', a, b, (v) => v + 'e', 'low') : ''; };
+  return `<div class="card pad section"><div class="row-between duel-head"><span>${img(g.h.logo, 'logo', 'width:22px;height:22px')} <b>${esc(g.h.abbr)}</b></span><span class="small muted">10 derniers matchs</span><span><b>${esc(g.a.abbr)}</b> ${img(g.a.logo, 'logo', 'width:22px;height:22px')}</span></div>
+    ${row('Victoires', H.w, A.w, (v) => v + '/10')}
+    ${row('Points marqués', H.pf, A.pf, f1)}
+    ${row('Points encaissés', H.pa, A.pa, f1, 'low')}
+    ${row('Écart moyen', H.pf - H.pa, A.pf - A.pa, (v) => (v > 0 ? '+' : '') + f1(v))}
+    ${row('Force (Elo)', g.pred.elo[0], g.pred.elo[1])}
+    ${row('Jours de repos', r.h ?? 0, r.a ?? 0, (v) => (v >= 3 ? '3+' : v))}</div>
+    <div class="card pad section"><h3 style="margin-top:0">🛡️ Défenses cette saison</h3>${rk('pts')}${rk('reb')}${rk('ast')}${rk('tpm')}
+    <p class="note" style="margin-bottom:0">1er = meilleure défense de la NBA, 30e = la plus faible. Une défense faible fait monter les stats des joueurs adverses.</p></div>`;
+}
 function nbaFicheJoueurs(g) {
-  const side = (s) => { const list = g.props.filter((p) => p.team === s); return `<div class="card section" style="overflow:hidden"><div class="list-head">${img(g[s].logo, '')}${esc(g[s].short)}</div>${list.length ? list.map((p) => `<div class="player" style="grid-template-columns:auto minmax(0,1fr) auto auto">${img(p.head, 'logo', 'width:32px;height:32px;border-radius:50%;object-fit:cover;background:var(--surface-2)')}<div class="pn"><b>${esc(p.label.replace(p.name + ' : ', ''))}</b><small>${esc(p.name)} · projection ${String(p.proj).replace('.', ',')}${p.injured ? ' · ⚠️ ' + esc(STATUS_FR[p.injured] || p.injured) : ''}</small></div><span class="v">${pct(p.p)}<small class="muted" style="display:block;font-weight:600">${odd(p.odds)}≈</small></span>${g.state === 'pre' ? `<button class="add" data-add="${esc(`nba|${g.id}|PROP|${p.pid}:${p.stat}:${p.line}`)}">+</button>` : '<span></span>'}</div>`).join('') : '<div class="empty">Pas de paris joueurs.</div>'}</div>`; };
-  return side('h') + side('a') + '<p class="note">Probabilités réglées sur 50 000 paris joueurs passés : quand le site annonce 75 %, ça passe environ 3 fois sur 4. Points, rebonds, passes, 3 points, double-double, triple-double. Cotes ≈ estimées.</p>';
+  const side = (s) => { const list = g.props.filter((p) => p.team === s && p.odds >= 1.3).slice(0, 25); return `<div class="card section" style="overflow:hidden"><div class="list-head">${img(g[s].logo, '')}${esc(g[s].short)}</div>${list.length ? list.map((p) => `<div class="player" style="grid-template-columns:auto minmax(0,1fr) auto auto">${img(p.head, 'logo', 'width:32px;height:32px;border-radius:50%;object-fit:cover;background:var(--surface-2)')}<div class="pn"><b>${esc(p.short || p.label.replace(p.name + ' : ', ''))}</b><small>${esc(p.name)} · ${p.hits10}/${(p.last10 || []).length} sur 10 matchs${p.injured ? ' · ⚠️ ' + esc(STATUS_FR[p.injured] || p.injured) : ''}</small></div><span class="v">${pct(p.p)}<small class="muted" style="display:block;font-weight:600">${odd(p.odds)}≈</small></span>${g.state === 'pre' ? `<button class="add" data-add="${esc(`nba|${g.id}|PROP|${p.pid}:${p.stat}:${p.line}`)}">+</button>` : '<span></span>'}</div>`).join('') : '<div class="empty">Pas de paris joueurs.</div>'}</div>`; };
+  return side('h') + side('a') + '<p class="note">Cote 1,30 minimum. Plus de détails (graphique des 10 derniers matchs, face-à-face) dans l\'onglet Joueurs. Cotes ≈ estimées.</p>';
 }
 function nbaFicheInfos(g) {
   const r = g.pred.rest;
@@ -1438,6 +1588,7 @@ async function nbaLive() {
 
 function renderNba() {
   if (!NB) { view.innerHTML = '<div class="skeleton"><i></i><i></i><i></i></div>'; return; }
+  if (state.tab === 'semaine') { state.tab = 'matchs'; document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === 'matchs')); }
   ({ matchs: renderNbaMatchs, semaine: renderNbaSemaine, combis: renderNbaCombis, joueurs: renderNbaJoueurs, classements: renderNbaClassements, perf: renderNbaPerf })[state.tab]();
 }
 
