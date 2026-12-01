@@ -153,11 +153,19 @@ async function main() {
           const sd0 = Math.max({ pts: 4.5, reb: 2.2, ast: 1.8, tpm: 1.1 }[stat], sdv);
           const sdx = sd0 * PROPS.sdMult[stat], center = proj - PROPS.shift[stat] * sd0;
           const MIN_LINE = { pts: 9.5, reb: 3.5, ast: 2.5, tpm: 1.5 }[stat]; // pas de paris trop faciles
-          for (const line of new Set([Math.max(0.5, Math.round(proj) - 0.5), Math.max(0.5, Math.floor(proj - 0.4 * sd0) + 0.5), Math.max(0.5, Math.floor(proj - 0.75 * sd0) + 0.5)])) {
-            if (line < MIN_LINE) continue;
-            const raw = 1 - phi((line - center) / sdx);
-            if (raw < 0.5 || raw > 0.93) continue;
-            const p1 = interp(PROPS.map?.[stat], raw);
+          // une ligne par tranche de cote (≈1,20 · 1,30-1,50 · 1,50-1,80 · 1,80-2,10) : on essaie toutes les lignes possibles
+          const cands = [];
+          for (let line = MIN_LINE; line <= proj + 2 * sd0; line += 1) {
+            const raw = 1 - phi((line - center) / sdx); if (raw < 0.03 || raw > 0.93) continue;
+            cands.push({ line, p1: interp(PROPS.map?.[stat], raw) });
+          }
+          const picked = new Set();
+          for (const [lo, hi, target] of [[1.1, 1.3, 1.22], [1.3, 1.5, 1.4], [1.5, 1.8, 1.65], [1.8, 2.1, 1.92]]) {
+            const inBand = cands.filter((c) => { const o = frOdds(c.p1); return o >= lo && o < hi; });
+            inBand.sort((x, y) => Math.abs(frOdds(x.p1) - target) - Math.abs(frOdds(y.p1) - target));
+            if (inBand[0]) picked.add(inBand[0]);
+          }
+          for (const { line, p1 } of picked) {
             props.push({ pid: p.id, name: p.name, head: p.head, team: side, stat, label: `${p.name} : plus de ${String(line).replace('.', ',')} ${label}`, short: `Plus de ${String(line).replace('.', ',')} ${label}`, line, proj: r2(proj), p: r3(p1 * (injSt ? 0.85 : 1)), odds: frOdds(p1), est: true, injured: injSt, ...extra(stat, line) });
           }
         };
@@ -223,7 +231,7 @@ async function main() {
       injuries: { h: (inj[g.h.id] || []).map((i) => ({ ...i, ppg: r2(players.get(i.id)?.pts || 0) })), a: (inj[g.a.id] || []).map((i) => ({ ...i, ppg: r2(players.get(i.id)?.pts || 0) })) },
       form: { h: st.recent.get(g.h.id) || [], a: st.recent.get(g.a.id) || [] },
       h2h: games.filter((x) => x.completed && x.season === season && x.id !== g.id && ((x.h.id === g.h.id && x.a.id === g.a.id) || (x.h.id === g.a.id && x.a.id === g.h.id))).map((x) => ({ d: x.date, h: x.h.abbr, a: x.a.abbr, hs: x.hs, as: x.as })),
-      props: props.sort((a, b) => b.p - a.p).slice(0, 90), starters,
+      props: props.sort((a, b) => b.p - a.p).slice(0, 200), starters,
       result: hist?.result || null, graded: hist?.result ? hist.picks : null,
     };
   });

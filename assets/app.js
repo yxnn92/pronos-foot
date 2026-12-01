@@ -1237,11 +1237,13 @@ function renderNbaCombis() {
     <div class="card" style="overflow:hidden">${props.map((p) => `<div class="player" data-nba="${p.g.id}" style="grid-template-columns:auto minmax(0,1fr) auto auto">${img(p.head, 'logo', 'width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--surface-2)')}<div class="pn"><b>${esc(p.label)}</b><small>${esc(p.g.a.abbr)} @ ${esc(p.g.h.abbr)} · projection ${String(p.proj).replace('.', ',')}</small></div><span class="v">${pct(p.p)}</span><button class="add" data-add="${esc(`nba|${p.g.id}|PROP|${p.pid}:${p.stat}:${p.line}`)}">+</button></div>`).join('') || '<div class="empty">Pas encore de paris joueurs.</div>'}</div>
     <p class="note">Ton combiné (foot + NBA) se trouve dans ⚽ Foot → Combinés → Mon combiné.</p>`;
 }
-const pState = { stat: 'all', game: 'all', sort: 'p', max: 30 };
+const pState = { stat: 'all', game: 'all', sort: 'p', max: 30, band: '1.5-1.8' };
+const P_BANDS = [['all', 'Toutes', 1.3, 99], ['1.3-1.5', '1,30 – 1,50', 1.3, 1.5], ['1.5-1.8', '1,50 – 1,80', 1.5, 1.8], ['1.8-2.2', '1,80 – 2,20', 1.8, 2.2]];
 const STAT_NAME = { pts: 'Points', reb: 'Rebonds', ast: 'Passes', tpm: '3 points', dd: 'Double-double', td: 'Triple-double' };
 function renderNbaJoueurs() {
   const games = NB.games.filter((g) => g.state === 'pre').sort((a, b) => a.date.localeCompare(b.date));
-  let list = games.flatMap((g) => g.props.filter((p) => p.odds >= 1.3).map((p) => ({ ...p, g })));
+  const band = P_BANDS.find((b) => b[0] === pState.band) || P_BANDS[0];
+  let list = games.flatMap((g) => g.props.filter((p) => p.odds >= band[2] && p.odds < band[3]).map((p) => ({ ...p, g })));
   if (pState.stat !== 'all') list = list.filter((p) => p.stat === pState.stat || (pState.stat === 'dd' && p.stat === 'td'));
   if (pState.game !== 'all') list = list.filter((p) => p.g.id === pState.game);
   const formRate = (p) => (p.last10?.length ? p.hits10 / p.last10.length : 0);
@@ -1272,12 +1274,14 @@ function renderNbaJoueurs() {
     + '<div class="pr-row"><span class="pr-k">10 derniers matchs</span><span><b>' + p.hits10 + '/' + (p.last10 || []).length + '</b> ' + (p.bool ? 'réussis' : 'au-dessus de ' + String(p.line).replace('.', ',')) + '</span></div>' + bars(p)
     + h2hTxt(p) + oppTxt(p) + '</div>';
   view.innerHTML = '<h2>⛹️ Paris joueurs ' + info('modele') + '</h2>'
-    + '<p class="note">Cote 1,30 minimum. Probabilités vérifiées sur 50 000 paris passés (annoncé 74 % → réel 74 %), en tenant compte de l\'adversaire. Cotes ≈ estimées : ESPN ne donne pas les cotes joueurs.</p>'
+    + '<p class="note">Cote 1,30 minimum. Probabilités vérifiées sur 550 000 paris passés (annoncé 55 % → réel 55 %), en tenant compte de l\'adversaire. Cotes ≈ estimées : ESPN ne donne pas les cotes joueurs.</p>'
+    + '<div class="odds-bands"><span class="pr-k">Cote</span><div class="segmented">' + P_BANDS.map((b) => '<button class="' + (pState.band === b[0] ? 'active' : '') + '" data-pband="' + b[0] + '">' + b[1] + '</button>').join('') + '</div></div>'
     + '<div class="filters"><div class="chips">' + chip('all', 'Tous') + chip('pts', 'Points') + chip('reb', 'Rebonds') + chip('ast', 'Passes') + chip('tpm', '3 points') + chip('dd', 'Double-double') + '</div>'
     + '<select id="pGame"><option value="all">Tous les matchs</option>' + games.map((g) => '<option value="' + g.id + '" ' + (pState.game === g.id ? 'selected' : '') + '>' + esc(g.a.abbr + ' @ ' + g.h.abbr) + ' · ' + fTime.format(new Date(g.date)) + '</option>').join('') + '</select>'
     + '<div class="segmented">' + seg('p', 'Proba') + seg('odds', 'Cote') + seg('form', 'Forme') + '</div></div>'
-    + (list.length ? list.slice(0, pState.max).map(card).join('') + (list.length > pState.max ? '<button class="btn-sm ghost more-btn" id="pMore">Voir plus (' + (list.length - pState.max) + ')</button>' : '') : '<div class="card empty">Aucun pari joueur à cote 1,30 ou plus pour ce choix.</div>');
+    + (list.length ? list.slice(0, pState.max).map(card).join('') + (list.length > pState.max ? '<button class="btn-sm ghost more-btn" id="pMore">Voir plus (' + (list.length - pState.max) + ')</button>' : '') : '<div class="card empty">Aucun pari joueur dans cette tranche de cote pour ce choix.</div>');
   view.querySelectorAll('[data-pstat]').forEach((b) => b.onclick = () => { pState.stat = b.dataset.pstat; pState.max = 30; render(); });
+  view.querySelectorAll('[data-pband]').forEach((b) => b.onclick = () => { pState.band = b.dataset.pband; pState.max = 30; render(); });
   view.querySelectorAll('[data-psort]').forEach((b) => b.onclick = () => { pState.sort = b.dataset.psort; render(); });
   $('#pGame').onchange = (e) => { pState.game = e.target.value; pState.max = 30; render(); };
   $('#pMore')?.addEventListener('click', () => { pState.max += 30; render(); });

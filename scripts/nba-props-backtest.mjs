@@ -47,12 +47,12 @@ function runProps(Q) {
               const sd = sd0 * sm, center = proj - sh * sd0;
               const actual = r[ix];
               const minLine = { pts: 9.5, reb: 3.5, ast: 2.5, tpm: 0.5 }[k];
-              for (const line of new Set([Math.max(0.5, Math.round(proj) - 0.5), Math.max(0.5, Math.floor(proj - 0.75 * sd0) + 0.5)])) {
+              for (let line = Math.max(minLine, Math.floor(proj - 1.2 * sd0) + 0.5); line <= proj + 2 * sd0; line += 1) {
                 if (line < minLine) continue;
                 const pN = 1 - phi((line - center) / sd);
                 let p = pN;
                 if (Q.emp) { let w = 0, k = 0; vals.forEach((v, i) => { const wt = Math.pow(0.95, vals.length - 1 - i); w += wt; if (v > line) k += wt; }); p = (k + Q.emp * pN) / (w + Q.emp); }
-                if (p < 0.5 || p > 0.93) continue;
+                if (p < 0.03 || p > 0.93) continue;
                 const o = { p, win: actual > line };
                 res.all.push(o); (res.byStat[k] ||= []).push(o);
               }
@@ -68,7 +68,7 @@ function runProps(Q) {
   return res;
 }
 const ll = (arr) => arr.reduce((t, o) => t - Math.log(Math.max(1e-6, o.win ? o.p : 1 - o.p)), 0) / Math.max(1, arr.length);
-const calib = (arr) => { const bins = {}; for (const o of arr) { const k = o.p >= 0.8 ? '80+' : o.p >= 0.7 ? '70-80' : o.p >= 0.6 ? '60-70' : o.p >= 0.5 ? '50-60' : '45-50'; const b = (bins[k] ||= { n: 0, w: 0, sp: 0 }); b.n++; b.sp += o.p; if (o.win) b.w++; } return Object.fromEntries(Object.entries(bins).sort().map(([k, b]) => [k, { n: b.n, announced: +(b.sp / b.n).toFixed(3), real: +(b.w / b.n).toFixed(3) }])); };
+const calib = (arr) => { const bins = {}; for (const o of arr) { const k = o.p >= 0.8 ? '80+' : o.p >= 0.7 ? '70-80' : o.p >= 0.6 ? '60-70' : o.p >= 0.5 ? '50-60' : o.p >= 0.4 ? '40-50' : '00-40'; const b = (bins[k] ||= { n: 0, w: 0, sp: 0 }); b.n++; b.sp += o.p; if (o.win) b.w++; } return Object.fromEntries(Object.entries(bins).sort().map(([k, b]) => [k, { n: b.n, announced: +(b.sp / b.n).toFixed(3), real: +(b.w / b.n).toFixed(3) }])); };
 
 console.log('\n=== 1. Paris joueurs ===');
 let best = null;
@@ -161,7 +161,7 @@ const map = {};
 for (const k of Object.keys(STATS)) {
   const arr = (final.byStat[k] || []).slice().sort((x, y) => x.p - y.p);
   const pts = [];
-  for (let lo = 0.5; lo < 0.95; lo += 0.05) { const sel = arr.filter((o) => o.p >= lo && o.p < lo + 0.05); if (sel.length >= 150) pts.push([+(sel.reduce((t, o) => t + o.p, 0) / sel.length).toFixed(3), +(sel.filter((o) => o.win).length / sel.length).toFixed(3)]); }
+  for (let lo = 0; lo < 0.95; lo += 0.05) { const sel = arr.filter((o) => o.p >= lo && o.p < lo + 0.05); if (sel.length >= 150) pts.push([+(sel.reduce((t, o) => t + o.p, 0) / sel.length).toFixed(3), +(sel.filter((o) => o.win).length / sel.length).toFixed(3)]); }
   // la réussite doit monter avec la probabilité calculée (on lisse les petites inversions)
   for (let i = 1; i < pts.length; i++) if (pts[i][1] < pts[i - 1][1]) pts[i][1] = pts[i - 1][1] = +((pts[i][1] + pts[i - 1][1]) / 2).toFixed(3);
   map[k] = pts;
