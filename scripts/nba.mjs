@@ -252,7 +252,7 @@ async function main() {
   if (night) {
     const ms = upcoming.filter((g) => nightKey(g.date) === night);
     const locked = combos[night] && combos[night].legs.some((l) => { const g = outGames.find((x) => x.id === l.gid); return !g || g.state !== 'pre'; });
-    if (ms.length >= 2 && !locked) { const c = nbaCombo(ms); if (c) combos[night] = { night, ...c, createdAt: new Date(NOW).toISOString() }; }
+    if (ms.length >= 2 && !locked) { const c = nbaCombo(ms, history); if (c) combos[night] = { night, ...c, createdAt: new Date(NOW).toISOString() }; }
   }
   for (const c of Object.values(combos)) {
     if (c.result) continue;
@@ -310,31 +310,37 @@ function gradeNba(pk, g, b) {
   return null;
 }
 
-// Combiné NBA du jour : le plus probable pour une cote 1,85 – 2,50, 2 à 4 paris sur des matchs différents,
-// au plus 1 pari « total de points » et 1 pari joueur.
-function nbaCombo(ms) {
-  const legs = [];
-  for (const g of ms) {
-    for (const p of g.picks) if (p.type === 'ML' && p.odds >= 1.12 && p.p >= 0.55) legs.push({ gid: g.id, type: p.type, key: p.key, label: p.label, p: p.p, odds: p.odds, est: p.est, match: `${g.a.abbr} @ ${g.h.abbr}`, date: g.date });
-    const pp = g.props.find((x) => x.p >= 0.68 && x.odds >= 1.15 && !x.injured);
-    if (pp) legs.push({ gid: g.id, type: 'PROP', key: pp.stat + pp.line, pid: pp.pid, stat: pp.stat, line: pp.line, label: pp.label, p: pp.p, odds: pp.odds, est: true, match: `${g.a.abbr} @ ${g.h.abbr}`, date: g.date });
+// Combiné NBA du jour : 2 paris sur 2 matchs différents, cote totale ≈ 2 (1,85 à 2,30).
+// Probas corrigées par notre historique réel (le vainqueur passait moins souvent qu'annoncé),
+// paris joueurs seulement s'ils ont passé la ligne au moins 8 fois sur leurs 10 derniers matchs.
+function nbaCalib(history) {
+  const g = {};
+  for (const h of Object.values(history)) if (h.result) for (const p of [...(h.picks || []), ...(h.props || [])]) {
+    if (p.win == null) continue; const k = p.type === 'PROP' ? 'PROP ' + p.stat : p.type; g[k] ??= { n: 0, w: 0, sp: 0 }; g[k].n++; g[k].w += p.win ? 1 : 0; g[k].sp += p.p;
   }
-  legs.sort((a, b) => b.p - a.p);
-  const L = legs.slice(0, 24); let best = null;
-  const rec = (start, ch, o, p) => {
-    if (ch.length >= 2 && o >= 1.85 && o <= 2.5 && (!best || p > best.p)) best = { legs: [...ch], odds: o, p };
-    if (ch.length === 4 || o > 2.5) return;
-    for (let i = start; i < L.length; i++) {
-      const x = L[i];
-      if (ch.some((c) => c.gid === x.gid)) continue;
-      if (x.type === 'PROP' && ch.filter((c) => c.type === 'PROP').length >= 2) continue;
-      ch.push(x); rec(i + 1, ch, o * x.odds, p * x.p); ch.pop();
-    }
-  };
-  rec(0, [], 1, 1);
+  const adj = {}; for (const [k, x] of Object.entries(g)) adj[k] = (x.w - x.sp) / (x.n + 40);
+  return adj;
+}
+function nbaCombo(ms, history = {}) {
+  const adj = nbaCalib(history), legs = [];
+  const fix = (k, p) => Math.min(0.97, Math.max(0.01, p + (adj[k] || 0)));
+  for (const g of ms) {
+    const match = `${g.a.abbr} @ ${g.h.abbr}`;
+    for (const p of g.picks) if (p.type === 'ML' && p.odds >= 1.12 && p.p >= 0.6) legs.push({ gid: g.id, type: p.type, key: p.key, label: p.label, p: p.p, pc: fix('ML', p.p), odds: p.odds, est: p.est, match, date: g.date });
+    const pp = g.props.filter((x) => !x.injured && x.odds >= 1.25 && x.p >= 0.62 && (x.last10 || []).length >= 10 && x.hits10 >= 8 && !['dd', 'td'].includes(x.stat))
+      .map((x) => ({ x, pc: fix('PROP ' + x.stat, x.p) + 0.01 })).sort((u, v) => v.pc - u.pc).slice(0, 3);
+    for (const { x, pc } of pp) legs.push({ gid: g.id, type: 'PROP', key: x.stat + x.line, pid: x.pid, stat: x.stat, line: x.line, label: x.label, p: x.p, pc, odds: x.odds, est: true, match, date: g.date });
+  }
+  let best = null;
+  for (let i = 0; i < legs.length; i++) for (let j = i + 1; j < legs.length; j++) {
+    const x = legs[i], y = legs[j]; if (x.gid === y.gid) continue;
+    const o = x.odds * y.odds; if (o < 1.85 || o > 2.3) continue;
+    const pc = x.pc * y.pc;
+    if (!best || pc > best.pc + 1e-9 || (Math.abs(pc - best.pc) < 1e-9 && Math.abs(o - 2) < Math.abs(best.odds - 2))) best = { legs: [x, y], odds: o, pc };
+  }
   if (!best) return null;
   best.legs.sort((a, b) => a.date.localeCompare(b.date));
-  return { legs: best.legs, odds: r2(best.odds), p: r3(best.p) };
+  return { legs: best.legs.map(({ pc, ...l }) => l), odds: r2(best.odds), p: r3(best.legs[0].p * best.legs[1].p), pc: r3(best.pc) };
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

@@ -282,34 +282,38 @@ function absenceImpact(teamId, leaders, lineup, absents, teamStats) {
 
 const de = (n) => (/^[aeiouyhéèâî]/i.test(n) ? `d'${n}` : `de ${n}`);
 // ---------- combiné du jour ----------
-// Le plus probable possible pour une cote totale entre 1,85 et 2,50 (cotes France estimées),
-// 2 à 4 paris sur des matchs différents, parmi 1N2 / double chance / buts.
-const boring = (l) => (l.type === 'DC' && l.key === '12') || (l.type === 'Buts' && /^u/.test(l.key || ''));
-function dailyCombo(ms) {
-  const legs = [];
-  for (const m of ms) {
-    const cands = m.picks.filter((p) => ['1N2', 'DC', 'Buts'].includes(p.type) && p.odds && p.odds >= 1.12 && p.p >= 0.55)
-      .sort((a, b) => b.p - a.p).slice(0, 2);
-    for (const p of cands) legs.push({ mid: m.id, type: p.type, key: p.key, label: p.label, p: p.p, odds: p.odds, est: !!p.est, match: `${m.h.short} - ${m.a.short}`, date: m.date, slug: m.slug });
+// 2 paris sur 2 matchs différents, cote totale ≈ 2 (1,85 à 2,30), parmi les types qui passent le plus souvent.
+// Chaque proba est corrigée par ce que ce type de pari a réellement donné dans notre historique
+// (ex. « plus de 2,5 buts » passe plus souvent qu'annoncé, le résultat sec un peu moins) : ça s'ajuste tout seul.
+const legKind = (p) => (p.type === 'Buts' ? 'Buts ' + (/^o/.test(p.key) ? 'plus' : 'moins') : p.type === 'DC' ? 'DC ' + (p.key === '12' ? '12' : 'nul') : p.type);
+function comboCalib(history) {
+  const g = {};
+  for (const h of Object.values(history)) if (h.result && !h.result.void) for (const p of h.picks || []) {
+    if (p.win == null) continue; const k = legKind(p); g[k] ??= { n: 0, w: 0, sp: 0 }; g[k].n++; g[k].w += p.win ? 1 : 0; g[k].sp += p.p;
   }
-  legs.sort((a, b) => b.p - a.p);
-  const L = legs.slice(0, 24);
-  let best = null;
-  const rec = (start, chosen, o, p) => {
-    if (chosen.length >= 2 && o >= 1.85 && o <= 2.5 && (!best || p > best.p)) best = { legs: [...chosen], odds: o, p };
-    if (chosen.length === 4 || o > 2.5) return;
-    for (let i = start; i < L.length; i++) {
-      if (chosen.some((c) => c.mid === L[i].mid)) continue;
-      // au plus 1 pari « moins de … buts » ou « X ou Y » (peu intéressants) par combiné
-      if (boring(L[i]) && chosen.some(boring)) continue;
-      if (L[i].type === 'Buts' && chosen.some((c) => c.type === 'Buts')) continue; // 1 pari de buts maximum
-      chosen.push(L[i]); rec(i + 1, chosen, o * L[i].odds, p * L[i].p); chosen.pop();
+  const adj = {}; for (const [k, x] of Object.entries(g)) adj[k] = (x.w - x.sp) / (x.n + 40); // +40 : prudence sur les petits échantillons
+  return adj;
+}
+function dailyCombo(ms, history) {
+  const adj = comboCalib(history), legs = [];
+  for (const m of ms) {
+    for (const p of m.picks) {
+      if (!['1N2', 'DC', 'Buts'].includes(p.type) || !p.odds || p.odds < 1.12 || p.p < 0.55) continue;
+      if (p.type === '1N2' && p.key === 'd') continue; // jamais le nul
+      const pc = Math.min(0.97, Math.max(0.01, p.p + (adj[legKind(p)] || 0)));
+      legs.push({ mid: m.id, type: p.type, key: p.key, label: p.label, p: p.p, pc, odds: p.odds, est: !!p.est, match: `${m.h.short} - ${m.a.short}`, date: m.date, slug: m.slug });
     }
-  };
-  rec(0, [], 1, 1);
+  }
+  let best = null;
+  for (let i = 0; i < legs.length; i++) for (let j = i + 1; j < legs.length; j++) {
+    const x = legs[i], y = legs[j]; if (x.mid === y.mid) continue;
+    const o = x.odds * y.odds; if (o < 1.85 || o > 2.3) continue;
+    const pc = x.pc * y.pc;
+    if (!best || pc > best.pc + 1e-9 || (Math.abs(pc - best.pc) < 1e-9 && Math.abs(o - 2) < Math.abs(best.odds - 2))) best = { legs: [x, y], odds: o, pc };
+  }
   if (!best) return null;
   best.legs.sort((a, b) => a.date.localeCompare(b.date));
-  return { legs: best.legs, odds: r2(best.odds), p: r3(best.p) };
+  return { legs: best.legs.map(({ pc, ...l }) => l), odds: r2(best.odds), p: r3(best.legs[0].p * best.legs[1].p), pc: r3(best.pc) };
 }
 
 // ---------- séries et tendances (toutes compétitions, du plus récent au plus ancien) ----------
@@ -613,7 +617,8 @@ async function main() {
     // historique de chaque équipe (toutes compétitions) avant ce match
     const histOf = (t) => results.filter((r) => (r.h.id === t || r.a.id === t) && r.date < e.date).sort((x, y) => y.date.localeCompare(x.date)).slice(0, 40);
     const hHist = histOf(e.h.id), aHist = histOf(e.a.id);
-    const picks = buildPicks(pr, odds, { h: e.h.short, a: e.a.short });
+    const picks = buildPicks(pr, odds, { h: e.h.short, a: e.a.short })
+      .filter((p) => !(p.type === 'BTTS' && (p.key === 'no' || e.slug === 'ita.1'))); // retirés le 05/12/2026 (trop peu de réussite)
 
     const h2h = results.filter((r) => (r.h.id === e.h.id && r.a.id === e.a.id) || (r.h.id === e.a.id && r.a.id === e.h.id))
       .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
@@ -674,7 +679,7 @@ async function main() {
   if (dayMs.length < 2) { day = [...new Set(upcoming.map((m) => parisDay(m.date)))].sort().find((d) => upcoming.filter((m) => parisDay(m.date) === d).length >= 2); dayMs = upcoming.filter((m) => parisDay(m.date) === day); }
   const locked = (c) => c.legs.some((l) => { const m = matches.find((x) => x.id === l.mid); return !m || m.state !== 'pre' || Date.parse(m.date) <= NOW; });
   if (day && dayMs.length >= 2 && !(combos[day] && locked(combos[day]))) {
-    const c = dailyCombo(dayMs);
+    const c = dailyCombo(dayMs, history);
     if (c) combos[day] = { day, ...c, createdAt: new Date(NOW).toISOString() };
   }
   for (const c of Object.values(combos)) {

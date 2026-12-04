@@ -478,7 +478,7 @@ function allLegs(m, withPlayers = false, all = false) {
   for (const k of ['h', 'd', 'a']) out.push(legFor(m, '1N2', k));
   for (const k of ['1N', 'N2', '12']) out.push(legFor(m, 'DC', k));
   for (const L of all ? ['0.5', '1.5', '2.5', '3.5'] : ['1.5', '2.5']) { out.push(legFor(m, 'Buts', 'o' + L)); out.push(legFor(m, 'Buts', 'u' + L)); }
-  out.push(legFor(m, 'BTTS', 'yes'), legFor(m, 'BTTS', 'no'));
+  if (m.slug !== 'ita.1') out.push(legFor(m, 'BTTS', 'yes')); // « une équipe ne marque pas » et Serie A retirés (trop peu de réussite)
   const legs = out.filter((l) => l && l.p >= 0.15 && l.p <= 0.97 && l.odds >= 1.05 && (all || allowBoring || !isBoring(l)));
   return withPlayers ? legs.concat(playerLegs(m)) : legs;
 }
