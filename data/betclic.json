@@ -1,0 +1,1263 @@
+{
+ "fetchedAt": "2026-12-04T23:39:31.750Z",
+ "remaining": 489,
+ "used": 11,
+ "events": [
+  {
+   "slug": "eng.1",
+   "id": "04d179c8e39e54b01cb2a4477a92b5f5",
+   "date": "2026-12-05T12:30:00Z",
+   "home": "Chelsea",
+   "away": "Liverpool",
+   "at": "2026-12-04T23:36:04Z",
+   "h2h": [
+    3.25,
+    3.7,
+    1.96
+   ]
+  },
+  {
+   "slug": "eng.1",
+   "id": "c1b32a69a95876364c09e6c6fbae8a18",
+   "date": "2026-12-05T15:00:00Z",
+   "home": "Aston Villa",
+   "away": "Crystal Palace",
+   "at": "2026-12-04T23:36:04Z",
+   "h2h": [
+    1.59,
+    4.05,
+    4.65
+   ]
+  },
+  {
+   "slug": "eng.1",
+   "id": "88d35821624d281c227d9e8d6aa4e2b8",
+   "date": "2026-12-05T15:00:00Z",
+   "home": "Bournemouth",
+   "away": "Hull City",
+   "at": "2026-12-04T23:36:04Z",
+   "h2h": [
+    1.34,
+    4.85,
+    7
+   ]
+  },
+  {
+   "slug": "eng.1",
+   "id": "fead8c029f933d58e55e0bd36236e87e",
+   "date": "2026-12-05T15:00:00Z",
+   "home": "Manchester United",
+   "away": "Coventry City",
+   "at": "2026-12-04T23:36:04Z",
+   "h2h": [
+    1.5,
+    4.45,
+    5
+   ]
+  },
+  {
+   "slug": "eng.1",
+   "id": "d9b748c2294aa4a1c25edef3545c3dc1",
+   "date": "2026-12-05T15:00:00Z",
+   "home": "Leeds United",
+   "away": "Ipswich Town",
+   "at": "2026-12-04T23:36:04Z",
+   "h2h": [
+    1.39,
+    4.55,
+    6.6
+   ]
+  },
+  {
+   "slug": "eng.1",
+   "id": "dfaf905afe62b3d0dbfe1757da362f21",
+   "date": "2026-12-05T17:30:00Z",
+   "home": "Nottingham Forest",
+   "away": "Brighton and Hove Albion",
+   "at": "2026-12-04T23:36:04Z",
+   "h2h": [
+    2.9,
+    3.33,
+    2.25
+   ]
+  },
+  {
+   "slug": "eng.1",
+   "id": "0914c4bf6d6a0d17ddd946b34b4e8912",
+   "date": "2026-12-05T20:00:00Z",
+   "home": "Brentford",
+   "away": "Manchester City",
+   "at": "2026-12-04T23:36:04Z",
+   "h2h": [
+    3.2,
+    3.78,
+    1.96
+   ]
+  },
+  {
+   "slug": "eng.1",
+   "id": "b8725d38e30dcd0b3f19e689a65387d9",
+   "date": "2026-12-06T14:00:00Z",
+   "home": "Everton",
+   "away": "Fulham",
+   "at": "2026-12-04T23:36:04Z",
+   "h2h": [
+    2.25,
+    3.28,
+    2.93
+   ]
+  },
+  {
+   "slug": "eng.1",
+   "id": "e6ead961d2200d2a81bb31c2e3e4b09b",
+   "date": "2026-12-06T14:00:00Z",
+   "home": "Newcastle United",
+   "away": "Sunderland",
+   "at": "2026-12-04T23:36:04Z",
+   "h2h": [
+    1.74,
+    3.63,
+    4.2
+   ]
+  },
+  {
+   "slug": "eng.1",
+   "id": "cd691e8b28d5b604d02299341205b52c",
+   "date": "2026-12-06T16:30:00Z",
+   "home": "Tottenham Hotspur",
+   "away": "Arsenal",
+   "at": "2026-12-04T23:36:04Z",
+   "h2h": [
+    3.78,
+    3.45,
+    1.87
+   ]
+  },
+  {
+   "slug": "eng.1",
+   "id": "801891db3ea7475f18fd0a6454759397",
+   "date": "2026-12-12T15:00:00Z",
+   "home": "Fulham",
+   "away": "Brentford",
+   "at": "2026-12-04T23:36:04Z",
+   "h2h": [
+    2.43,
+    3.42,
+    2.53
+   ]
+  },
+  {
+   "slug": "eng.1",
+   "id": "719efb642d4e7a8c77f8eb9bd37e0039",
+   "date": "2026-12-12T15:00:00Z",
+   "home": "Ipswich Town",
+   "away": "Newcastle United",
+   "at": "2026-12-04T23:36:04Z",
+   "h2h": [
+    2.92,
+    3.55,
+    2.1
+   ]
+  },
+  {
+   "slug": "eng.1",
+   "id": "6531f078db2bf0b53d3ea3c067f0ea9d",
+   "date": "2026-12-12T15:00:00Z",
+   "home": "Liverpool",
+   "away": "Leeds United",
+   "at": "2026-12-04T23:36:04Z",
+   "h2h": [
+    1.61,
+    3.85,
+    4.55
+   ]
+  },
+  {
+   "slug": "eng.1",
+   "id": "6f104e29ae14ebba34d3b1059afbb51b",
+   "date": "2026-12-12T17:30:00Z",
+   "home": "Manchester City",
+   "away": "Chelsea",
+   "at": "2026-12-04T23:36:04Z",
+   "h2h": [
+    1.46,
+    4.5,
+    5.25
+   ]
+  },
+  {
+   "slug": "eng.1",
+   "id": "2c8e89da011b4cea07b855999e1af51d",
+   "date": "2026-12-13T14:00:00Z",
+   "home": "Arsenal",
+   "away": "Bournemouth",
+   "at": "2026-12-04T23:36:04Z",
+   "h2h": [
+    1.51,
+    3.8,
+    4.85
+   ]
+  },
+  {
+   "slug": "eng.1",
+   "id": "4ca33aecfb8b326b3972b8d72f3ee179",
+   "date": "2026-12-13T14:00:00Z",
+   "home": "Brighton and Hove Albion",
+   "away": "Everton",
+   "at": "2026-12-04T23:36:04Z",
+   "h2h": [
+    1.55,
+    3.78,
+    4.55
+   ]
+  },
+  {
+   "slug": "eng.1",
+   "id": "34d1c7380c6c304f12e434c3c87e430f",
+   "date": "2026-12-13T14:00:00Z",
+   "home": "Sunderland",
+   "away": "Nottingham Forest",
+   "at": "2026-12-04T23:36:04Z",
+   "h2h": [
+    2.88,
+    3.05,
+    2.2
+   ]
+  },
+  {
+   "slug": "eng.1",
+   "id": "df7807df6be2c01cc46b590122c1cd7c",
+   "date": "2026-12-13T16:30:00Z",
+   "home": "Coventry City",
+   "away": "Aston Villa",
+   "at": "2026-12-04T23:36:04Z",
+   "h2h": [
+    3.38,
+    3.53,
+    1.81
+   ]
+  },
+  {
+   "slug": "eng.1",
+   "id": "547d4be26857a5298eebdcb3e90b2ffa",
+   "date": "2026-12-13T19:00:00Z",
+   "home": "Crystal Palace",
+   "away": "Manchester United",
+   "at": "2026-12-04T23:36:04Z",
+   "h2h": [
+    3,
+    3.53,
+    1.96
+   ]
+  },
+  {
+   "slug": "eng.1",
+   "id": "3687b7421ae896a7d4f204ac3a424207",
+   "date": "2026-12-14T20:00:00Z",
+   "home": "Hull City",
+   "away": "Tottenham Hotspur",
+   "at": "2026-12-04T23:36:04Z",
+   "h2h": [
+    4.35,
+    3.65,
+    1.6
+   ]
+  },
+  {
+   "slug": "esp.1",
+   "id": "48c892928774ec33befa04f76c52cb4a",
+   "date": "2026-12-05T13:00:00Z",
+   "home": "Real Racing Club de Santander",
+   "away": "Deportivo La Coruña",
+   "at": "2026-12-04T23:35:29Z",
+   "h2h": [
+    2.25,
+    3.6,
+    2.72
+   ]
+  },
+  {
+   "slug": "esp.1",
+   "id": "188e30796d25595e117480df1cfb19b8",
+   "date": "2026-12-05T15:15:00Z",
+   "home": "Rayo Vallecano",
+   "away": "Levante",
+   "at": "2026-12-04T23:35:29Z",
+   "h2h": [
+    1.73,
+    3.7,
+    4.15
+   ]
+  },
+  {
+   "slug": "esp.1",
+   "id": "378d4432ce400c83859123281c1189de",
+   "date": "2026-12-05T17:30:00Z",
+   "home": "Villarreal",
+   "away": "Real Sociedad",
+   "at": "2026-12-04T23:35:29Z",
+   "h2h": [
+    1.82,
+    3.98,
+    3.47
+   ]
+  },
+  {
+   "slug": "esp.1",
+   "id": "a6378d2226c38068085412dcfe6ed2c9",
+   "date": "2026-12-05T20:00:00Z",
+   "home": "Barcelona",
+   "away": "Celta Vigo",
+   "at": "2026-12-04T23:35:29Z",
+   "h2h": [
+    1.1,
+    9.5,
+    12.75
+   ]
+  },
+  {
+   "slug": "esp.1",
+   "id": "b3ecf4f05571a5c613459857c9b3f7b0",
+   "date": "2026-12-06T13:00:00Z",
+   "home": "CA Osasuna",
+   "away": "Elche CF",
+   "at": "2026-12-04T23:35:29Z",
+   "h2h": [
+    1.93,
+    3.33,
+    3.65
+   ]
+  },
+  {
+   "slug": "esp.1",
+   "id": "59e9722830fbf906910c1526eddf110c",
+   "date": "2026-12-06T15:15:00Z",
+   "home": "Athletic Bilbao",
+   "away": "Real Madrid",
+   "at": "2026-12-04T23:35:29Z",
+   "h2h": [
+    5,
+    4.45,
+    1.5
+   ]
+  },
+  {
+   "slug": "esp.1",
+   "id": "93deed2cc6f80d75270abbb13437c51c",
+   "date": "2026-12-06T17:30:00Z",
+   "home": "Getafe",
+   "away": "Valencia",
+   "at": "2026-12-04T23:35:29Z",
+   "h2h": [
+    2.38,
+    2.85,
+    3.12
+   ]
+  },
+  {
+   "slug": "esp.1",
+   "id": "24d5861f7f820bd4e070deaaa063fac9",
+   "date": "2026-12-06T20:00:00Z",
+   "home": "Atlético Madrid",
+   "away": "Real Betis",
+   "at": "2026-12-04T23:35:29Z",
+   "h2h": [
+    1.55,
+    4.25,
+    4.75
+   ]
+  },
+  {
+   "slug": "esp.1",
+   "id": "dce7c3c907eb304c1884dc9f87ecda2f",
+   "date": "2026-12-07T20:00:00Z",
+   "home": "Sevilla",
+   "away": "Málaga",
+   "at": "2026-12-04T23:35:29Z",
+   "h2h": [
+    1.38,
+    4.45,
+    6.75
+   ]
+  },
+  {
+   "slug": "esp.1",
+   "id": "47bfe91f9fbf172b58a05ba2416f2f32",
+   "date": "2026-12-11T20:00:00Z",
+   "home": "Elche CF",
+   "away": "Sevilla",
+   "at": "2026-12-04T23:35:29Z",
+   "h2h": [
+    3.13,
+    3.27,
+    2.1
+   ]
+  },
+  {
+   "slug": "esp.1",
+   "id": "1f5686124b17d6802d5f8ed5cbbfa1b1",
+   "date": "2026-12-12T13:00:00Z",
+   "home": "Levante",
+   "away": "Alavés",
+   "at": "2026-12-04T23:35:29Z",
+   "h2h": [
+    2.38,
+    3.25,
+    2.68
+   ]
+  },
+  {
+   "slug": "esp.1",
+   "id": "b98705db1a69c7166527803c3fb333fb",
+   "date": "2026-12-12T15:15:00Z",
+   "home": "Villarreal",
+   "away": "Rayo Vallecano",
+   "at": "2026-12-04T23:35:29Z",
+   "h2h": [
+    1.57,
+    4.05,
+    4.65
+   ]
+  },
+  {
+   "slug": "esp.1",
+   "id": "a0779dbc294bff027431b9ab20c1ef45",
+   "date": "2026-12-12T17:30:00Z",
+   "home": "Málaga",
+   "away": "Barcelona",
+   "at": "2026-12-04T23:35:29Z",
+   "h2h": [
+    11.5,
+    7.75,
+    1.13
+   ]
+  },
+  {
+   "slug": "esp.1",
+   "id": "52a005e23716872fc40b6471bdfcc80f",
+   "date": "2026-12-12T20:00:00Z",
+   "home": "Real Betis",
+   "away": "Real Racing Club de Santander",
+   "at": "2026-12-04T23:35:29Z",
+   "h2h": [
+    1.35,
+    5.25,
+    5.9
+   ]
+  },
+  {
+   "slug": "esp.1",
+   "id": "6bcb14fbbc5d27f1c5554eacb02fb46e",
+   "date": "2026-12-13T13:00:00Z",
+   "home": "Atlético Madrid",
+   "away": "Valencia",
+   "at": "2026-12-04T23:35:29Z",
+   "h2h": [
+    1.26,
+    4.65,
+    7.75
+   ]
+  },
+  {
+   "slug": "esp.1",
+   "id": "fa2083aa036ed501e5e8290041f38046",
+   "date": "2026-12-13T15:15:00Z",
+   "home": "Deportivo La Coruña",
+   "away": "Athletic Bilbao",
+   "at": "2026-12-04T23:35:29Z",
+   "h2h": [
+    2.93,
+    3.15,
+    2.08
+   ]
+  },
+  {
+   "slug": "esp.1",
+   "id": "b3903b03cf419718be3c7cdb35cc803d",
+   "date": "2026-12-13T17:30:00Z",
+   "home": "Real Sociedad",
+   "away": "Getafe",
+   "at": "2026-12-04T23:35:29Z",
+   "h2h": [
+    1.5,
+    3.75,
+    4.85
+   ]
+  },
+  {
+   "slug": "esp.1",
+   "id": "b0e098cb07f4916a905fbc0863b15492",
+   "date": "2026-12-13T20:00:00Z",
+   "home": "Real Madrid",
+   "away": "CA Osasuna",
+   "at": "2026-12-04T23:35:29Z",
+   "h2h": [
+    1.11,
+    6.75,
+    11.5
+   ]
+  },
+  {
+   "slug": "esp.1",
+   "id": "1d1a2c119065ac2e071edcbb245bed65",
+   "date": "2026-12-14T20:00:00Z",
+   "home": "Espanyol",
+   "away": "Celta Vigo",
+   "at": "2026-12-04T23:35:29Z",
+   "h2h": [
+    2.4,
+    3.02,
+    2.55
+   ]
+  },
+  {
+   "slug": "ita.1",
+   "id": "a57d8cacc423d2a63545b240790dcdba",
+   "date": "2026-12-05T14:00:00Z",
+   "home": "Monza",
+   "away": "Como",
+   "at": "2026-12-04T23:38:00Z",
+   "h2h": [
+    6.4,
+    4.8,
+    1.38
+   ]
+  },
+  {
+   "slug": "ita.1",
+   "id": "11e1b8546651036ec5c70eb8e91bb622",
+   "date": "2026-12-05T17:00:00Z",
+   "home": "Frosinone",
+   "away": "Inter Milan",
+   "at": "2026-12-04T23:38:00Z",
+   "h2h": [
+    5.1,
+    5.1,
+    1.44
+   ]
+  },
+  {
+   "slug": "ita.1",
+   "id": "7d32e6e9bbd769e7d505467971c4d7ca",
+   "date": "2026-12-05T19:45:00Z",
+   "home": "Napoli",
+   "away": "Lecce",
+   "at": "2026-12-04T23:38:00Z",
+   "h2h": [
+    1.31,
+    5.1,
+    7.75
+   ]
+  },
+  {
+   "slug": "ita.1",
+   "id": "388c70bbc3bc49af4a2245b4caebd730",
+   "date": "2026-12-06T11:30:00Z",
+   "home": "Genoa",
+   "away": "Torino",
+   "at": "2026-12-04T23:38:00Z",
+   "h2h": [
+    2.17,
+    3.05,
+    3.3
+   ]
+  },
+  {
+   "slug": "ita.1",
+   "id": "7b643abf36a551631acaae1f1a8e01f6",
+   "date": "2026-12-06T14:00:00Z",
+   "home": "Lazio",
+   "away": "Atalanta BC",
+   "at": "2026-12-04T23:38:00Z",
+   "h2h": [
+    1.92,
+    3.75,
+    3.3
+   ]
+  },
+  {
+   "slug": "ita.1",
+   "id": "7c5bfc26c8bcf7406d9ef8aa7dda19f1",
+   "date": "2026-12-06T17:00:00Z",
+   "home": "Juventus",
+   "away": "Udinese",
+   "at": "2026-12-04T23:38:00Z",
+   "h2h": [
+    1.41,
+    4.4,
+    6.6
+   ]
+  },
+  {
+   "slug": "ita.1",
+   "id": "c392b1fa1b32963c5daf3a415a0dfc2a",
+   "date": "2026-12-06T19:45:00Z",
+   "home": "AC Milan",
+   "away": "Parma",
+   "at": "2026-12-04T23:38:00Z",
+   "h2h": [
+    1.18,
+    6.25,
+    11.75
+   ]
+  },
+  {
+   "slug": "ita.1",
+   "id": "b179b898dfd55412a2e75dfe42752adc",
+   "date": "2026-12-07T17:30:00Z",
+   "home": "Venezia",
+   "away": "Sassuolo",
+   "at": "2026-12-04T23:38:00Z",
+   "h2h": [
+    2.1,
+    3.32,
+    3.08
+   ]
+  },
+  {
+   "slug": "ita.1",
+   "id": "e14f8c52d44db0f33abb0c108145fb09",
+   "date": "2026-12-07T19:45:00Z",
+   "home": "Fiorentina",
+   "away": "Cagliari",
+   "at": "2026-12-04T23:38:00Z",
+   "h2h": [
+    1.6,
+    3.8,
+    4.75
+   ]
+  },
+  {
+   "slug": "ita.1",
+   "id": "1b63a3566be0565c98f62582f98a34e3",
+   "date": "2026-12-11T19:45:00Z",
+   "home": "Udinese",
+   "away": "Frosinone",
+   "at": "2026-12-04T23:38:00Z",
+   "h2h": [
+    2.75,
+    3.63,
+    2.17
+   ]
+  },
+  {
+   "slug": "ita.1",
+   "id": "e7d99229906cb5415e41b96f3e1319bc",
+   "date": "2026-12-12T14:00:00Z",
+   "home": "Cagliari",
+   "away": "Venezia",
+   "at": "2026-12-04T23:38:00Z",
+   "h2h": [
+    2.42,
+    3.2,
+    2.68
+   ]
+  },
+  {
+   "slug": "ita.1",
+   "id": "56d607f7a2c1f59158ac8ebddcad0d49",
+   "date": "2026-12-12T17:00:00Z",
+   "home": "Lecce",
+   "away": "Sassuolo",
+   "at": "2026-12-04T23:38:00Z",
+   "h2h": [
+    2.6,
+    3.32,
+    2.42
+   ]
+  },
+  {
+   "slug": "ita.1",
+   "id": "2b8890e5bd604e0c0a81a306d2e26db5",
+   "date": "2026-12-12T19:45:00Z",
+   "home": "Como",
+   "away": "Bologna",
+   "at": "2026-12-04T23:38:00Z",
+   "h2h": [
+    1.49,
+    4.1,
+    5.4
+   ]
+  },
+  {
+   "slug": "ita.1",
+   "id": "e13b3fcbc90c658c72551d15ac24dbff",
+   "date": "2026-12-13T11:30:00Z",
+   "home": "Lazio",
+   "away": "AS Roma",
+   "at": "2026-12-04T23:38:00Z",
+   "h2h": [
+    3.22,
+    3.35,
+    1.92
+   ]
+  },
+  {
+   "slug": "ita.1",
+   "id": "a58eaac8980a07528ed33f8cca1c581b",
+   "date": "2026-12-13T14:00:00Z",
+   "home": "Inter Milan",
+   "away": "Torino",
+   "at": "2026-12-04T23:38:00Z",
+   "h2h": [
+    1.18,
+    5.75,
+    9.25
+   ]
+  },
+  {
+   "slug": "ita.1",
+   "id": "f6f4ca507cfce97686f1805091e6e4d2",
+   "date": "2026-12-13T17:00:00Z",
+   "home": "Parma",
+   "away": "Fiorentina",
+   "at": "2026-12-04T23:38:00Z",
+   "h2h": [
+    4.35,
+    3.78,
+    1.57
+   ]
+  },
+  {
+   "slug": "ita.1",
+   "id": "39dfae8b536841370e74bd5579c9808b",
+   "date": "2026-12-13T19:45:00Z",
+   "home": "Napoli",
+   "away": "AC Milan",
+   "at": "2026-12-04T23:38:00Z",
+   "h2h": [
+    2.08,
+    3.27,
+    2.9
+   ]
+  },
+  {
+   "slug": "ita.1",
+   "id": "782e788027c3b83404872cc28710d661",
+   "date": "2026-12-14T17:30:00Z",
+   "home": "Atalanta BC",
+   "away": "Genoa",
+   "at": "2026-12-04T23:38:00Z",
+   "h2h": [
+    1.68,
+    3.55,
+    3.93
+   ]
+  },
+  {
+   "slug": "ita.1",
+   "id": "69e8360e54f526b39c6a48eb5082592d",
+   "date": "2026-12-14T19:45:00Z",
+   "home": "Juventus",
+   "away": "Monza",
+   "at": "2026-12-04T23:38:00Z",
+   "h2h": [
+    1.28,
+    4.75,
+    7.25
+   ]
+  },
+  {
+   "slug": "ger.1",
+   "id": "5089643216359c9456d425930e6c57d9",
+   "date": "2026-12-05T14:30:00Z",
+   "home": "Augsburg",
+   "away": "1. FC Köln",
+   "at": "2026-12-04T23:37:13Z",
+   "h2h": [
+    1.94,
+    3.83,
+    3.2
+   ]
+  },
+  {
+   "slug": "ger.1",
+   "id": "a7ef7acc0225e0ff03816f515299f248",
+   "date": "2026-12-05T14:30:00Z",
+   "home": "Bayer Leverkusen",
+   "away": "Borussia Monchengladbach",
+   "at": "2026-12-04T23:37:13Z",
+   "h2h": [
+    1.27,
+    5.9,
+    7.5
+   ]
+  },
+  {
+   "slug": "ger.1",
+   "id": "cd71180a378c01105112f52d2764b922",
+   "date": "2026-12-05T14:30:00Z",
+   "home": "RB Leipzig",
+   "away": "FSV Mainz 05",
+   "at": "2026-12-04T23:37:13Z",
+   "h2h": [
+    1.51,
+    4.65,
+    4.75
+   ]
+  },
+  {
+   "slug": "ger.1",
+   "id": "08bc048e18105e5b3e41fae5d67a0500",
+   "date": "2026-12-05T14:30:00Z",
+   "home": "Union Berlin",
+   "away": "Hamburger SV",
+   "at": "2026-12-04T23:37:13Z",
+   "h2h": [
+    2.32,
+    3.28,
+    2.83
+   ]
+  },
+  {
+   "slug": "ger.1",
+   "id": "2d1c66b6eb335336d2dd0739e090ed37",
+   "date": "2026-12-05T14:30:00Z",
+   "home": "SC Freiburg",
+   "away": "TSG Hoffenheim",
+   "at": "2026-12-04T23:37:13Z",
+   "h2h": [
+    1.77,
+    3.85,
+    3.73
+   ]
+  },
+  {
+   "slug": "ger.1",
+   "id": "550c0c298df8a95f8c64eba817ec8f55",
+   "date": "2026-12-05T17:30:00Z",
+   "home": "Eintracht Frankfurt",
+   "away": "Werder Bremen",
+   "at": "2026-12-04T23:37:13Z",
+   "h2h": [
+    2,
+    3.78,
+    3.08
+   ]
+  },
+  {
+   "slug": "ger.1",
+   "id": "cd4d6b19f7f06ffc538fbbb6984fb4c4",
+   "date": "2026-12-06T14:30:00Z",
+   "home": "FC Schalke 04",
+   "away": "Borussia Dortmund",
+   "at": "2026-12-04T23:37:13Z",
+   "h2h": [
+    4.65,
+    4.1,
+    1.59
+   ]
+  },
+  {
+   "slug": "ger.1",
+   "id": "a1b1684ab8d51cc6692d6337106459ce",
+   "date": "2026-12-06T16:30:00Z",
+   "home": "Elversberg",
+   "away": "VfB Stuttgart",
+   "at": "2026-12-04T23:37:13Z",
+   "h2h": [
+    3.45,
+    4.05,
+    1.81
+   ]
+  },
+  {
+   "slug": "ger.1",
+   "id": "dd58d91fd38ea068041fc37be366c5eb",
+   "date": "2026-12-11T19:30:00Z",
+   "home": "Hamburger SV",
+   "away": "FC Schalke 04",
+   "at": "2026-12-04T23:37:13Z",
+   "h2h": [
+    2.1,
+    3.48,
+    2.98
+   ]
+  },
+  {
+   "slug": "ger.1",
+   "id": "3baadc83020fffc88db62884a1069b73",
+   "date": "2026-12-12T14:30:00Z",
+   "home": "1. FC Köln",
+   "away": "RB Leipzig",
+   "at": "2026-12-04T23:37:13Z",
+   "h2h": [
+    3.5,
+    4.1,
+    1.76
+   ]
+  },
+  {
+   "slug": "ger.1",
+   "id": "d8cb57580af2597eaa8fff65dce6c22f",
+   "date": "2026-12-12T14:30:00Z",
+   "home": "Borussia Dortmund",
+   "away": "Augsburg",
+   "at": "2026-12-04T23:37:13Z",
+   "h2h": [
+    1.39,
+    4.95,
+    5.75
+   ]
+  },
+  {
+   "slug": "ger.1",
+   "id": "d99f5a9ff1888d50bbdd89c9f4ea22b2",
+   "date": "2026-12-12T14:30:00Z",
+   "home": "SC Paderborn",
+   "away": "Elversberg",
+   "at": "2026-12-04T23:37:13Z",
+   "h2h": [
+    2.05,
+    3.7,
+    2.93
+   ]
+  },
+  {
+   "slug": "ger.1",
+   "id": "86f732609723b7b8d7aceda97a57073f",
+   "date": "2026-12-12T14:30:00Z",
+   "home": "VfB Stuttgart",
+   "away": "Union Berlin",
+   "at": "2026-12-04T23:37:13Z",
+   "h2h": [
+    1.29,
+    5.6,
+    7
+   ]
+  },
+  {
+   "slug": "ger.1",
+   "id": "0ee7d2de961840b4b4d87dbb1ba3655f",
+   "date": "2026-12-12T17:30:00Z",
+   "home": "Borussia Monchengladbach",
+   "away": "Eintracht Frankfurt",
+   "at": "2026-12-04T23:37:13Z",
+   "h2h": [
+    2.63,
+    3.73,
+    2.22
+   ]
+  },
+  {
+   "slug": "ger.1",
+   "id": "dba24353ff38d17b5b91f4394c6fbec9",
+   "date": "2026-12-13T14:30:00Z",
+   "home": "FSV Mainz 05",
+   "away": "SC Freiburg",
+   "at": "2026-12-04T23:37:13Z",
+   "h2h": [
+    2.45,
+    3.35,
+    2.37
+   ]
+  },
+  {
+   "slug": "ger.1",
+   "id": "5f1e91629baa58dae637cf7083427401",
+   "date": "2026-12-13T16:30:00Z",
+   "home": "TSG Hoffenheim",
+   "away": "Bayern Munich",
+   "at": "2026-12-04T23:37:13Z",
+   "h2h": [
+    4.7,
+    5,
+    1.4
+   ]
+  },
+  {
+   "slug": "ger.1",
+   "id": "142ab5c4e101ef1b5f5213d6d686ef2e",
+   "date": "2026-12-13T18:30:00Z",
+   "home": "Werder Bremen",
+   "away": "Bayer Leverkusen",
+   "at": "2026-12-04T23:37:13Z",
+   "h2h": [
+    3.08,
+    3.73,
+    1.87
+   ]
+  },
+  {
+   "slug": "fra.1",
+   "id": "0664eb46841c1e73a465bfca504b9b54",
+   "date": "2026-12-05T16:15:00Z",
+   "home": "Lille",
+   "away": "Auxerre",
+   "at": "2026-12-04T23:37:38Z",
+   "h2h": [
+    1.38,
+    4.5,
+    7
+   ]
+  },
+  {
+   "slug": "fra.1",
+   "id": "2d7cee4a6e6a6632dd46f252c9e379f2",
+   "date": "2026-12-05T19:45:00Z",
+   "home": "AS Monaco",
+   "away": "Angers",
+   "at": "2026-12-04T23:37:38Z",
+   "h2h": [
+    1.23,
+    5.9,
+    9.5
+   ]
+  },
+  {
+   "slug": "fra.1",
+   "id": "162927041eba2297840966c6f7955053",
+   "date": "2026-12-05T19:45:00Z",
+   "home": "RC Lens",
+   "away": "Le Havre",
+   "at": "2026-12-04T23:37:38Z",
+   "h2h": [
+    1.3,
+    5.4,
+    7.5
+   ]
+  },
+  {
+   "slug": "fra.1",
+   "id": "ebe354c9e9e99226e30939d97baeca99",
+   "date": "2026-12-05T19:45:00Z",
+   "home": "Paris FC",
+   "away": "Le Mans FC",
+   "at": "2026-12-04T23:37:38Z",
+   "h2h": [
+    1.41,
+    4.6,
+    6.1
+   ]
+  },
+  {
+   "slug": "fra.1",
+   "id": "219b1f7a6a968c14cb9777d7b994cdb9",
+   "date": "2026-12-05T19:45:00Z",
+   "home": "Strasbourg",
+   "away": "Lorient",
+   "at": "2026-12-04T23:37:38Z",
+   "h2h": [
+    2,
+    3.3,
+    3.47
+   ]
+  },
+  {
+   "slug": "fra.1",
+   "id": "f518a80f5839eb0ed1dbb7a3a786b5ce",
+   "date": "2026-12-06T14:00:00Z",
+   "home": "Troyes",
+   "away": "Lyon",
+   "at": "2026-12-04T23:37:38Z",
+   "h2h": [
+    3.6,
+    3.48,
+    1.91
+   ]
+  },
+  {
+   "slug": "fra.1",
+   "id": "3160c4ebce077755037d4ff63025fca5",
+   "date": "2026-12-06T16:15:00Z",
+   "home": "Rennes",
+   "away": "Brest",
+   "at": "2026-12-04T23:37:38Z",
+   "h2h": [
+    1.93,
+    3.6,
+    3.38
+   ]
+  },
+  {
+   "slug": "fra.1",
+   "id": "2c07c0c3ca22cd045e140f4054b91323",
+   "date": "2026-12-06T19:45:00Z",
+   "home": "Marseille",
+   "away": "Nice",
+   "at": "2026-12-04T23:37:38Z",
+   "h2h": [
+    1.91,
+    3.75,
+    3.35
+   ]
+  },
+  {
+   "slug": "fra.1",
+   "id": "04006bf5491b1c28063fcc8f2dfeda90",
+   "date": "2026-12-11T19:45:00Z",
+   "home": "Auxerre",
+   "away": "Toulouse",
+   "at": "2026-12-04T23:37:38Z",
+   "h2h": [
+    3.43,
+    3.45,
+    1.93
+   ]
+  },
+  {
+   "slug": "fra.1",
+   "id": "8355d2b362515c39c6512b7ae68a9ee1",
+   "date": "2026-12-12T16:15:00Z",
+   "home": "Paris Saint Germain",
+   "away": "Paris FC",
+   "at": "2026-12-04T23:37:38Z",
+   "h2h": [
+    1.4,
+    4.75,
+    5.75
+   ]
+  },
+  {
+   "slug": "fra.1",
+   "id": "937d5d2a271843f9e36240ad5adde19d",
+   "date": "2026-12-12T19:45:00Z",
+   "home": "Angers",
+   "away": "Strasbourg",
+   "at": "2026-12-04T23:37:38Z",
+   "h2h": [
+    3.88,
+    3.68,
+    1.75
+   ]
+  },
+  {
+   "slug": "fra.1",
+   "id": "a8e014bd2e0d084e5f8aacd32f7e046f",
+   "date": "2026-12-12T19:45:00Z",
+   "home": "Brest",
+   "away": "Troyes",
+   "at": "2026-12-04T23:37:38Z",
+   "h2h": [
+    1.77,
+    3.53,
+    3.98
+   ]
+  },
+  {
+   "slug": "fra.1",
+   "id": "3a0779ac46ba3e73bb7dda80861e555d",
+   "date": "2026-12-12T19:45:00Z",
+   "home": "Le Havre",
+   "away": "Le Mans FC",
+   "at": "2026-12-04T23:37:38Z",
+   "h2h": [
+    2.55,
+    3.37,
+    2.43
+   ]
+  },
+  {
+   "slug": "fra.1",
+   "id": "bec1ad503aced23244a12656112a1292",
+   "date": "2026-12-12T19:45:00Z",
+   "home": "Nice",
+   "away": "RC Lens",
+   "at": "2026-12-04T23:37:38Z",
+   "h2h": [
+    2.27,
+    3.5,
+    2.68
+   ]
+  },
+  {
+   "slug": "fra.1",
+   "id": "3403ebd7d24ba00a0205b0cca08611cf",
+   "date": "2026-12-13T14:00:00Z",
+   "home": "Lorient",
+   "away": "Lille",
+   "at": "2026-12-04T23:37:38Z",
+   "h2h": [
+    3.15,
+    3.07,
+    2.1
+   ]
+  },
+  {
+   "slug": "fra.1",
+   "id": "1500f530acbfb0418a5b192d23c0fb31",
+   "date": "2026-12-13T16:15:00Z",
+   "home": "Rennes",
+   "away": "AS Monaco",
+   "at": "2026-12-04T23:37:38Z",
+   "h2h": [
+    2.17,
+    3.42,
+    2.75
+   ]
+  },
+  {
+   "slug": "fra.1",
+   "id": "db66ca98c55cc867b1bec7b9522dd070",
+   "date": "2026-12-13T19:45:00Z",
+   "home": "Lyon",
+   "away": "Marseille",
+   "at": "2026-12-04T23:37:38Z",
+   "h2h": [
+    1.92,
+    3.47,
+    3.2
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "9a5909940102f54ed4492ad19236373b",
+   "date": "2026-12-05T00:10:00Z",
+   "home": "Atlanta Hawks",
+   "away": "Philadelphia 76ers",
+   "at": "2026-12-04T23:38:14Z",
+   "h2h": [
+    1.94,
+    1.8
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "efc7c7c4a8de1f77ebb8ecd5d7282038",
+   "date": "2026-12-05T02:40:00Z",
+   "home": "Dallas Mavericks",
+   "away": "San Antonio Spurs",
+   "at": "2026-12-04T23:38:14Z",
+   "h2h": [
+    3.5,
+    1.28
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "660e53501179ad96e6e960f9b259529e",
+   "date": "2026-12-06T00:40:00Z",
+   "home": "Detroit Pistons",
+   "away": "Boston Celtics",
+   "at": "2026-12-04T23:38:14Z",
+   "h2h": [
+    2.33,
+    1.47
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "c831f17ecf92e2899770e70dd077daad",
+   "date": "2026-12-06T03:10:00Z",
+   "home": "Portland Trail Blazers",
+   "away": "Memphis Grizzlies",
+   "at": "2026-12-04T23:38:14Z",
+   "h2h": [
+    1.43,
+    2.43
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "028e5ee425462599c489905e1781f155",
+   "date": "2026-12-06T20:40:00Z",
+   "home": "Houston Rockets",
+   "away": "Phoenix Suns",
+   "at": "2026-12-04T23:38:14Z",
+   "h2h": [
+    1.23,
+    3.37
+   ]
+  }
+ ]
+}
