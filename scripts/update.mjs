@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { DISPLAY, RATING_ONLY, STANDINGS, DAYS_AHEAD, DAYS_BACK } from './config.mjs';
 import { buildRatings, predict, buildPicks, grade } from './model.mjs';
 import { extractStats, STAT_SLUGS } from './collect.mjs';
+import { findBetclic } from './betclic-lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'data');
@@ -606,6 +607,10 @@ async function main() {
     const ouRaw = sum.odds.ou || null;
     const frOu = ouRaw ? (() => { const [po, pu] = toFr([ouRaw.over, ouRaw.under]); return { line: ouRaw.line, over: po, under: pu }; })() : null;
     const odds = { x12: toFr(x12), ou: frOu, src: x12 ? 'France estimée' : null, rawSrc: sum.odds.b365 ? 'Bet365' : sum.odds.dk ? 'DraftKings' : null, rawOu: ouRaw };
+    // Vraies cotes Betclic (relevées une fois par jour) : elles remplacent l'estimation quand on les a.
+    const bc = e.state === 'pre' ? findBetclic(e.slug, e.date, [e.h.name, e.h.short], [e.a.name, e.a.short]) : null;
+    if (bc?.h2h?.every((x) => x > 1)) { odds.x12 = bc.h2h; odds.src = 'Betclic'; odds.bcAt = bc.at; }
+    if (bc?.totals && (!frOu || frOu.line === bc.totals.line)) odds.ou = { line: bc.totals.line, over: bc.totals.over, under: bc.totals.under, bc: true };
     const sh = teamComp.get(`${e.slug}|${e.season}|${e.h.id}`), sa = teamComp.get(`${e.slug}|${e.season}|${e.a.id}`);
     // Absences → baisse des buts attendus (matchs pas encore commencés)
     const imp = e.state === 'pre'

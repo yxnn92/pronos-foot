@@ -3,6 +3,7 @@
 import path from 'node:path';
 import { NBA, CACHE, ROOT, NBA_PARAMS as P, getJSON, readJSON, writeJSON, loadGames, runModel, phi, overProb, r3 } from './nba-lib.mjs';
 import { collectBoxes } from './nba-box.mjs';
+import { findBetclic } from './betclic-lib.mjs';
 
 const DATA = path.join(ROOT, 'data');
 const NOW = Date.now(), H = 3600e3, D = 24 * H;
@@ -192,7 +193,8 @@ async function main() {
     }
 
     const fav = pH >= 0.5 ? 'h' : 'a', pFav = Math.max(pH, 1 - pH);
-    const mlFr = s.odds?.ml ? (() => { const [mh, ma] = fair2(s.odds.ml[0], s.odds.ml[1]); return [frOdds(mh), frOdds(ma)]; })() : null;
+    const bc = g.state === 'pre' ? findBetclic('nba', g.date, [g.h.name, g.h.short, g.h.abbr], [g.a.name, g.a.short, g.a.abbr]) : null;
+    const mlFr = bc?.h2h?.every((x) => x > 1) ? bc.h2h : s.odds?.ml ? (() => { const [mh, ma] = fair2(s.odds.ml[0], s.odds.ml[1]); return [frOdds(mh), frOdds(ma)]; })() : null;
     const totFr = s.odds?.total?.over && s.odds?.total?.under ? (() => { const [po, pu] = fair2(s.odds.total.over, s.odds.total.under); return [frOdds(po), frOdds(pu)]; })() : null;
     const picksAll = [
       { type: 'ML', key: fav, label: `Victoire ${g[fav].short}`, p: r3(pFav), odds: mlFr ? mlFr[fav === 'h' ? 0 : 1] : frOdds(pFav), est: !mlFr },
@@ -236,7 +238,7 @@ async function main() {
       id: g.id, date: g.date, state: g.state, completed: g.completed, detail: g.detail, period: g.period, clock: g.clock,
       h: g.h, a: g.a, hs: g.hs, as: g.as, lines: g.lines, rec: g.rec, cup: g.cup, note: g.note, series: g.series, stype: g.stype,
       pred: { pH: r3(pH), pModel: r3(pModel), margin: r2(margin), total: r2(total), tLine, pOver: r3(pOver), src, elo: pr.elo, rest: pr.rest, espn: s.espn || null },
-      odds: s.odds || null, oddsFr: { ml: mlFr, total: totFr }, picks, why: whyTxt,
+      odds: s.odds || null, oddsFr: { ml: mlFr, total: totFr, betclic: !!bc?.h2h }, picks, why: whyTxt,
       injuries: { h: (inj[g.h.id] || []).map((i) => ({ ...i, ppg: r2(players.get(i.id)?.pts || 0) })), a: (inj[g.a.id] || []).map((i) => ({ ...i, ppg: r2(players.get(i.id)?.pts || 0) })) },
       form: { h: st.recent.get(g.h.id) || [], a: st.recent.get(g.a.id) || [] },
       h2h: games.filter((x) => x.completed && x.season === season && x.id !== g.id && ((x.h.id === g.h.id && x.a.id === g.a.id) || (x.h.id === g.a.id && x.a.id === g.h.id))).map((x) => ({ d: x.date, h: x.h.abbr, a: x.a.abbr, hs: x.hs, as: x.as })),

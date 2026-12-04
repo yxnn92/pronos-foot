@@ -34,6 +34,11 @@ jobs:
         with:
           node-version: 22
 
+      - name: Vraies cotes Betclic (une fois par jour, offre gratuite The Odds API)
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+        run: node scripts/betclic.mjs || true
+
       - name: Récupérer les données et calculer les pronos
         run: node scripts/update.mjs
 
