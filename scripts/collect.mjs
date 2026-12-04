@@ -23,15 +23,15 @@ export function extractStats(s, e) {
   const hId = e.h.id, aId = e.a.id, side = (tid) => (tid === hId ? 'h' : tid === aId ? 'a' : null);
   const st = { h: {}, a: {} };
   for (const t of s.boxscore?.teams || []) { const sd = side(t.team?.id); if (!sd) continue; for (const x of t.statistics || []) st[sd][x.name] = parseFloat(x.displayValue); }
-  const starters = { h: [], a: [] };
-  for (const r of s.rosters || []) { const sd = side(r.team?.id); if (sd) starters[sd] = (r.roster || []).filter((p) => p.starter).map((p) => p.athlete?.id).filter(Boolean); }
+  const starters = { h: [], a: [] }, subs = { h: [], a: [] };
+  for (const r of s.rosters || []) { const sd = side(r.team?.id); if (!sd) continue; starters[sd] = (r.roster || []).filter((p) => p.starter).map((p) => p.athlete?.id).filter(Boolean); subs[sd] = (r.roster || []).filter((p) => !p.starter && p.subbedIn).map((p) => p.athlete?.id).filter(Boolean); }
   const goals = (s.keyEvents || []).filter((k) => k.scoringPlay || /goal|penalty---scored/.test(k.type?.type || ''))
     .map((k) => ({ t: side(k.team?.id), s: k.participants?.[0]?.athlete?.id || null, a: k.participants?.[1]?.athlete?.id || null, og: k.type?.type === 'own-goal' }))
     .filter((g) => g.t);
   return {
     sot: [st.h.shotsOnTarget ?? null, st.a.shotsOnTarget ?? null],
     shots: [st.h.totalShots ?? null, st.a.totalShots ?? null],
-    starters, goals,
+    starters, subs, goals,
   };
 }
 

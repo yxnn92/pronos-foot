@@ -384,7 +384,8 @@ function explain(e, pr, picks, hHist, aHist, imp, h2h) {
   return txt;
 }
 
-function players(teamId, lambda, leaders, lineup, teamStats, scorers, absents = []) {
+let last10 = () => [];
+function players(teamId, lambda, leaders, lineup, teamStats, scorers, absents = [], before = '9999') {
   const L = leaders?.[teamId];
   if (!L) return [];
   // Rythme habituel de l'équipe dans la compétition → on ajuste selon les buts attendus ce match-ci.
@@ -420,6 +421,8 @@ function players(teamId, lambda, leaders, lineup, teamStats, scorers, absents = 
     const pg = r3(1 - Math.exp(-lg));
     const so = scorerOdds(p.name, scorers);
     const row = { ...p, status, pg, pa: r3(1 - Math.exp(-la)), pd: r3(1 - Math.exp(-(lg + la))) };
+    const l10 = last10(teamId, String(p.id), before);
+    if (l10.length) { row.l10 = l10; row.h10 = { g: l10.filter((x) => x.g).length, a: l10.filter((x) => x.a).length, d: l10.filter((x) => x.g || x.a).length, n: l10.length }; }
     if (so) {
       // Cote buteur France estimée : les books français sont nettement plus bas que Bet365 sur ce marché.
       row.oRaw = so.o; row.o = frScorer(so.o); row.oFirst = so.first ? frScorer(so.first) : null;
@@ -493,7 +496,32 @@ async function main() {
     const s = await getJSON(`${SITE}/${e.slug}/summary?event=${e.id}`);
     if (s) mstats[e.id] = { slug: e.slug, date: e.date, ...extractStats(s, e) };
   });
-  if (newStats.length) await writeJSON(statsFile, mstats);
+  // Rattrapage : les feuilles des 75 derniers jours sans les remplaçants (ajoutés le 05/12/2026), 300 par passage.
+  const refill = results.filter((e) => mstats[e.id] && !mstats[e.id].subs && NOW - Date.parse(e.date) < 75 * D).slice(-300);
+  await pool(refill, 4, async (e) => {
+    const s = await getJSON(`${SITE}/${e.slug}/summary?event=${e.id}`);
+    if (s) mstats[e.id] = { slug: e.slug, date: e.date, ...extractStats(s, e) };
+  });
+  if (newStats.length || refill.length) await writeJSON(statsFile, mstats);
+  // Journal de chaque équipe (championnat + coupes d'Europe) : qui a joué, marqué, passé, match par match.
+  const teamLog = new Map();
+  for (const [id, x] of Object.entries(mstats)) {
+    const e = byId.get(id); if (!e || !x.starters) continue;
+    for (const sd of ['h', 'a']) {
+      const t = e[sd].id, o = e[sd === 'h' ? 'a' : 'h'];
+      const played = new Set([...(x.starters[sd] || []), ...(x.subs?.[sd] || [])]);
+      const g = {}, a = {};
+      for (const gl of x.goals || []) if (gl.t === sd && !gl.og) { if (gl.s) { g[gl.s] = (g[gl.s] || 0) + 1; played.add(gl.s); } if (gl.a) { a[gl.a] = (a[gl.a] || 0) + 1; played.add(gl.a); } }
+      if (!teamLog.has(t)) teamLog.set(t, []);
+      teamLog.get(t).push({ date: e.date, opp: o.short || o.name || '', oLogo: o.logo || '', home: sd === 'h', full: !!x.subs, played, g, a });
+    }
+  }
+  for (const arr of teamLog.values()) arr.sort((p, q) => q.date.localeCompare(p.date));
+  // 10 derniers matchs joués par le joueur avec son club : [buts, passes] du plus ancien au plus récent
+  last10 = (teamId, pid, before) => {
+    const arr = (teamLog.get(teamId) || []).filter((m) => m.date < before && m.played.has(pid)).slice(0, 10).reverse();
+    return arr.map((m) => ({ g: m.g[pid] || 0, a: m.a[pid] || 0, opp: m.opp, oLogo: m.oLogo, d: m.date.slice(0, 10) }));
+  };
   log('stats de tirs :', Object.keys(mstats).length, 'matchs (', newStats.length, 'nouveaux )');
   const ratings = buildRatings(
     results.map((e) => ({ id: e.id, date: e.date, slug: e.slug, h: e.h.id, a: e.a.id, hs: e.hs, as: e.as, neutral: e.neutral, nat: e.nat })),
@@ -620,7 +648,7 @@ async function main() {
       form: { h: sum.form[e.h.id] || [], a: sum.form[e.a.id] || [] },
       stats: { h: sh || null, a: sa || null },
       h2h, lineup: { h: sum.lineup[e.h.id] || null, a: sum.lineup[e.a.id] || null },
-      players: { h: players(e.h.id, pr.xg[0], sum.leaders, sum.lineup, sh, sum.scorers, absents.h), a: players(e.a.id, pr.xg[1], sum.leaders, sum.lineup, sa, sum.scorers, absents.a) },
+      players: { h: players(e.h.id, pr.xg[0], sum.leaders, sum.lineup, sh, sum.scorers, absents.h, e.date), a: players(e.a.id, pr.xg[1], sum.leaders, sum.lineup, sa, sum.scorers, absents.a, e.date) },
       absents,
       trends: [...teamTrends(e.h, hHist, 'h'), ...teamTrends(e.a, aHist, 'a')].sort((x, y) => y.score - x.score).slice(0, 5).map(({ text, kind }) => ({ text, kind })),
       why: explain(e, pr, picks, hHist, aHist, imp, h2h),
