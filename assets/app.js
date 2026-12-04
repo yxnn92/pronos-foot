@@ -1333,7 +1333,7 @@ function renderNbaCombis() {
   $('#shareMine')?.addEventListener('click', () => shareCombo('Mon combiné NBA', mine, mine.reduce((t, l) => t * l.odds, 1)));
   view.querySelectorAll('[data-addall]').forEach((b) => b.onclick = () => { const ids = b.dataset.addall.split(','); ids.forEach((id) => addLeg(id, true)); toast(`${ids.length} paris ajoutés à ton combiné`); updateMyCount(); render(); });
 }
-const pState = { stat: 'all', game: 'all', sort: 'p', max: 30, band: '1.5-1.8', only: 'all', q: '' };
+const pState = { stat: 'all', game: 'all', max: 40, band: 'all', serie: '8', abs: false, q: '' };
 const P_BANDS = [['all', 'Toutes', 1.3, 99], ['1.3-1.5', '1,30 – 1,50', 1.3, 1.5], ['1.5-1.8', '1,50 – 1,80', 1.5, 1.8], ['1.8-2.2', '1,80 – 2,20', 1.8, 2.2]];
 const STAT_NAME = { pts: 'Points', reb: 'Rebonds', ast: 'Passes', tpm: '3 points', dd: 'Double-double', td: 'Triple-double' };
 function renderNbaJoueurs() {
@@ -1342,14 +1342,13 @@ function renderNbaJoueurs() {
   let list = games.flatMap((g) => g.props.filter((p) => p.odds >= band[2] && p.odds < band[3]).map((p) => ({ ...p, g })));
   if (pState.stat !== 'all') list = list.filter((p) => p.stat === pState.stat || (pState.stat === 'dd' && p.stat === 'td'));
   if (pState.game !== 'all') list = list.filter((p) => p.g.id === pState.game);
-  if (pState.only === 'serie') list = list.filter((p) => (p.last10 || []).length >= 8 && p.hits10 >= 0.8 * p.last10.length);
-  if (pState.only === 'abs') list = list.filter((p) => p.mates?.length);
+  list = list.filter((p) => (p.last10 || []).length >= 10 && (pState.serie === '7' ? p.hits10 === 7 : p.hits10 >= 8));
+  if (pState.abs) list = list.filter((p) => p.mates?.length);
   const qn = (x) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   if (pState.q) list = list.filter((p) => qn(p.name).includes(qn(pState.q)));
   const formRate = (p) => (p.last10?.length ? p.hits10 / p.last10.length : 0);
-  list.sort(pState.sort === 'odds' ? (a, b) => b.odds - a.odds : pState.sort === 'form' ? (a, b) => formRate(b) - formRate(a) || b.p - a.p : (a, b) => b.p - a.p);
+  list.sort((a, b) => a.g.date.localeCompare(b.g.date) || a.g.id.localeCompare(b.g.id) || b.hits10 - a.hits10 || b.p - a.p);
   const chip = (k, l) => '<button class="chip ' + (pState.stat === k ? 'active' : '') + '" data-pstat="' + k + '">' + l + '</button>';
-  const seg = (k, l) => '<button class="' + (pState.sort === k ? 'active' : '') + '" data-psort="' + k + '">' + l + '</button>';
   // mini graphique des 10 derniers matchs, avec la ligne du pari
   const bars = (p) => {
     const v = (p.last10 || []).slice().reverse(); if (!v.length) return '';
@@ -1374,18 +1373,19 @@ function renderNbaJoueurs() {
     + '<div class="pr-row"><span class="pr-k">10 derniers matchs</span><span><b>' + p.hits10 + '/' + (p.last10 || []).length + '</b> ' + (p.bool ? 'réussis' : 'au-dessus de ' + String(p.line).replace('.', ',')) + '</span></div>' + bars(p)
     + h2hTxt(p) + oppTxt(p) + (p.mates?.length ? '<div class="pr-row"><span class="pr-k">Absence</span><span class="up">🚑 sans ' + esc(p.mates.join(' ni ')) + ' : plus de ballons</span></div>' : '') + '</div>';
   view.innerHTML = '<h2>⛹️ Paris joueurs ' + info('modele') + '</h2>'
-    + '<p class="note">Cote 1,30 minimum. Probabilités vérifiées sur 550 000 paris passés (annoncé 55 % → réel 55 %), en tenant compte de l\'adversaire. Cotes ≈ estimées : ESPN ne donne pas les cotes joueurs.</p>'
+    + '<div class="segmented serie-seg">' + [['7', '🔥 Série 7/10'], ['8', '🔥🔥 Série 8/10 et +']].map(([k, l]) => '<button class="' + (pState.serie === k ? 'active' : '') + '" data-pserie="' + k + '">' + l + '</button>').join('') + '</div>'
+    + '<p class="note">Joueurs qui ont passé la ligne ' + (pState.serie === '7' ? '7 fois' : 'au moins 8 fois') + ' sur leurs 10 derniers matchs, dans l’ordre des matchs. Cote 1,30 minimum, estimée (≈) : ESPN ne donne pas les cotes joueurs.</p>'
     + '<div class="odds-bands"><span class="pr-k">Cote</span><div class="segmented">' + P_BANDS.map((b) => '<button class="' + (pState.band === b[0] ? 'active' : '') + '" data-pband="' + b[0] + '">' + b[1] + '</button>').join('') + '</div></div>'
-    + '<div class="p-tools"><input id="pSearch" type="search" placeholder="🔍 Chercher un joueur" value="' + esc(pState.q) + '"><div class="chips">' + [['all', 'Tous les paris'], ['serie', '🔥 Série 8/10+'], ['abs', '🚑 Profite d’une absence']].map(([k, l]) => '<button class="chip ' + (pState.only === k ? 'active' : '') + '" data-ponly="' + k + '">' + l + '</button>').join('') + '</div></div>'
+    + '<div class="p-tools"><input id="pSearch" type="search" placeholder="🔍 Chercher un joueur" value="' + esc(pState.q) + '"><div class="chips">' + '<button class="chip ' + (pState.abs ? 'active' : '') + '" data-pabs="1">🚑 Profite d’une absence</button>' + '</div></div>'
     + '<div class="filters"><div class="chips">' + chip('all', 'Tous') + chip('pts', 'Points') + chip('reb', 'Rebonds') + chip('ast', 'Passes') + chip('tpm', '3 points') + chip('dd', 'Double-double') + '</div>'
     + '<select id="pGame"><option value="all">Tous les matchs</option>' + games.map((g) => '<option value="' + g.id + '" ' + (pState.game === g.id ? 'selected' : '') + '>' + esc(g.a.abbr + ' @ ' + g.h.abbr) + ' · ' + fTime.format(new Date(g.date)) + '</option>').join('') + '</select>'
-    + '<div class="segmented">' + seg('p', 'Proba') + seg('odds', 'Cote') + seg('form', 'Forme') + '</div></div>'
-    + (list.length ? list.slice(0, pState.max).map(card).join('') + (list.length > pState.max ? '<button class="btn-sm ghost more-btn" id="pMore">Voir plus (' + (list.length - pState.max) + ')</button>' : '') : '<div class="card empty">Aucun pari joueur dans cette tranche de cote pour ce choix.</div>');
+    + '</div>'
+    + (list.length ? list.slice(0, pState.max).map((p, i, a) => (i === 0 || a[i - 1].g.id !== p.g.id ? '<div class="day-head p-match">' + img(p.g.a.logo, 'logo', 'width:20px;height:20px') + esc(p.g.a.abbr) + ' @ ' + img(p.g.h.logo, 'logo', 'width:20px;height:20px') + esc(p.g.h.abbr) + ' <span class="small muted">' + fDayShort.format(new Date(p.g.date)) + ' · ' + fTime.format(new Date(p.g.date)) + '</span></div>' : '') + card(p)).join('') + (list.length > pState.max ? '<button class="btn-sm ghost more-btn" id="pMore">Voir plus (' + (list.length - pState.max) + ')</button>' : '') : '<div class="card empty">Aucun joueur en série pour ce choix.</div>');
   view.querySelectorAll('[data-pstat]').forEach((b) => b.onclick = () => { pState.stat = b.dataset.pstat; pState.max = 30; render(); });
-  view.querySelectorAll('[data-ponly]').forEach((b) => b.onclick = () => { pState.only = b.dataset.ponly; pState.max = 30; haptic('tick'); render(); });
+  view.querySelectorAll('[data-pserie]').forEach((b) => b.onclick = () => { pState.serie = b.dataset.pserie; pState.max = 40; haptic('tick'); render(); });
+  view.querySelectorAll('[data-pabs]').forEach((b) => b.onclick = () => { pState.abs = !pState.abs; pState.max = 40; haptic('tick'); render(); });
   const se = $('#pSearch'); let tmo; se.oninput = () => { clearTimeout(tmo); tmo = setTimeout(() => { pState.q = se.value.trim(); pState.max = 30; render(); const n = $('#pSearch'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
   view.querySelectorAll('[data-pband]').forEach((b) => b.onclick = () => { pState.band = b.dataset.pband; pState.max = 30; render(); });
-  view.querySelectorAll('[data-psort]').forEach((b) => b.onclick = () => { pState.sort = b.dataset.psort; render(); });
   $('#pGame').onchange = (e) => { pState.game = e.target.value; pState.max = 30; render(); };
   $('#pMore')?.addEventListener('click', () => { pState.max += 30; render(); });
 }
