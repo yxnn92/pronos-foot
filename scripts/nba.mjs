@@ -10,6 +10,8 @@ const NOW = Date.now(), H = 3600e3, D = 24 * H;
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), '[NBA]', ...a);
 const r2 = (x) => Math.round(x * 100) / 100;
 const FR_PAYOUT = 0.91; // taux de retour des bookmakers français
+const FR_PROP = 0.85; // paris joueurs : les bookmakers français prennent une marge plus forte (≈ 15 %) qu'au vainqueur
+const propOdds = (p) => r2(Math.max(1.01, FR_PROP / Math.max(0.01, p)));
 const frOdds = (p) => r2(Math.max(1.01, FR_PAYOUT / Math.max(0.01, p)));
 const amToDec = (s) => { if (s == null || s === '') return null; if (s === 'EVEN') return 2; const v = parseFloat(String(s).replace('+', '')); return isFinite(v) && v ? (v > 0 ? 1 + v / 100 : 1 + 100 / -v) : null; };
 const fair2 = (a, b) => { const x = 1 / a, y = 1 / b; return [x / (x + y), y / (x + y)]; };
@@ -164,12 +166,12 @@ async function main() {
           }
           const picked = new Set();
           for (const [lo, hi, target] of [[1.1, 1.3, 1.22], [1.3, 1.5, 1.4], [1.5, 1.8, 1.65], [1.8, 2.1, 1.92]]) {
-            const inBand = cands.filter((c) => { const o = frOdds(c.p1); return o >= lo && o < hi; });
-            inBand.sort((x, y) => Math.abs(frOdds(x.p1) - target) - Math.abs(frOdds(y.p1) - target));
+            const inBand = cands.filter((c) => { const o = propOdds(c.p1); return o >= lo && o < hi; });
+            inBand.sort((x, y) => Math.abs(propOdds(x.p1) - target) - Math.abs(propOdds(y.p1) - target));
             if (inBand[0]) picked.add(inBand[0]);
           }
           for (const { line, p1 } of picked) {
-            props.push({ pid: p.id, name: p.name, head: p.head, team: side, stat, label: `${p.name} : plus de ${String(line).replace('.', ',')} ${label}`, short: `Plus de ${String(line).replace('.', ',')} ${label}`, line, proj: r2(proj), p: r3(p1 * (injSt ? 0.85 : 1)), odds: frOdds(p1), est: true, injured: injSt, ...extra(stat, line) });
+            props.push({ pid: p.id, name: p.name, head: p.head, team: side, stat, label: `${p.name} : plus de ${String(line).replace('.', ',')} ${label}`, short: `Plus de ${String(line).replace('.', ',')} ${label}`, line, proj: r2(proj), p: r3(p1 * (injSt ? 0.85 : 1)), odds: propOdds(p1), est: true, injured: injSt, ...extra(stat, line) });
           }
         };
         const w = PROPS.w10;
@@ -181,8 +183,8 @@ async function main() {
         mk('reb', 'rebonds', FEAT ? proj('reb') : (w * p.reb10 + (1 - w) * p.reb) * (1 + 0.3 * outShare) * (0.5 + 0.5 * oppFactor(opp.id, 'reb')), p.rebSd);
         mk('ast', 'passes', FEAT ? proj('ast') : (w * p.ast10 + (1 - w) * p.ast) * (1 + 0.3 * outShare) * (0.5 + 0.5 * oppFactor(opp.id, 'ast')), p.astSd);
         if (p.tpm >= 1.2) mk('tpm', 'paniers à 3 points', FEAT ? proj('tpm') : (w * p.tpm10 + (1 - w) * p.tpm) * (0.5 + 0.5 * oppFactor(opp.id, 'tpm')), p.tpmSd);
-        if (p.pDD >= 0.3) props.push({ pid: p.id, name: p.name, head: p.head, team: side, stat: 'dd', label: `${p.name} : double-double`, short: 'Double-double', line: 0, proj: r2(p.pDD), p: r3(p.pDD * (injSt ? 0.85 : 1)), odds: frOdds(p.pDD), est: true, injured: injSt, last10: recent.map((x) => +((x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 2)), hits10: recent.filter((x) => (x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 2).length, h2h: { vals: h2h.map((x) => +((x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 2)), hits: h2h.filter((x) => (x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 2).length }, opp: opp.abbr, oppLogo: opp.logo, bool: true });
-        if (p.pTD >= 0.15) props.push({ pid: p.id, name: p.name, head: p.head, team: side, stat: 'td', label: `${p.name} : triple-double`, short: 'Triple-double', line: 0, proj: r2(p.pTD), p: r3(p.pTD * (injSt ? 0.85 : 1)), odds: frOdds(p.pTD), est: true, injured: injSt, last10: recent.map((x) => +((x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 3)), hits10: recent.filter((x) => (x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 3).length, h2h: { vals: h2h.map((x) => +((x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 3)), hits: h2h.filter((x) => (x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 3).length }, opp: opp.abbr, oppLogo: opp.logo, bool: true });
+        if (p.pDD >= 0.3) props.push({ pid: p.id, name: p.name, head: p.head, team: side, stat: 'dd', label: `${p.name} : double-double`, short: 'Double-double', line: 0, proj: r2(p.pDD), p: r3(p.pDD * (injSt ? 0.85 : 1)), odds: propOdds(p.pDD), est: true, injured: injSt, last10: recent.map((x) => +((x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 2)), hits10: recent.filter((x) => (x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 2).length, h2h: { vals: h2h.map((x) => +((x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 2)), hits: h2h.filter((x) => (x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 2).length }, opp: opp.abbr, oppLogo: opp.logo, bool: true });
+        if (p.pTD >= 0.15) props.push({ pid: p.id, name: p.name, head: p.head, team: side, stat: 'td', label: `${p.name} : triple-double`, short: 'Triple-double', line: 0, proj: r2(p.pTD), p: r3(p.pTD * (injSt ? 0.85 : 1)), odds: propOdds(p.pTD), est: true, injured: injSt, last10: recent.map((x) => +((x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 3)), hits10: recent.filter((x) => (x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 3).length, h2h: { vals: h2h.map((x) => +((x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 3)), hits: h2h.filter((x) => (x.pts >= 10) + (x.reb >= 10) + (x.ast >= 10) >= 3).length }, opp: opp.abbr, oppLogo: opp.logo, bool: true });
       }
       // cinq de départ probable : titulaires du dernier match, sans les absents ; complété par les plus gros temps de jeu
       const last = [...players.values()].filter((p) => p.team === tid).map((p) => p.g[p.g.length - 1]).filter(Boolean).sort((x, y) => y.d.localeCompare(x.d))[0];

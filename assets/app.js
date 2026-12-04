@@ -459,6 +459,12 @@ function legFor(m, type, key, allowAbsent = false) {
     prob = pl[PLAYER_TYPES[type].field]; label = `${pl.name} ${PLAYER_TYPES[type].label}`;
     if (type === 'Scorer' && pl.o) o = pl.o;
     status = pl.status; absInfo = pl.absInfo;
+    // Passeur / décisif / buteur sans cote : marge des books français bien plus forte sur ces paris (≈ 28 %),
+    // et « décisif » toujours nettement sous la cote buteur (il passe plus souvent).
+    if (!o && prob != null) {
+      o = r2(Math.max(1.02, 0.72 / Math.max(prob, 0.01))); est = true;
+      if (type === 'Decisive' && pl.o) o = Math.min(o, r2(Math.max(1.02, pl.o * 0.75)));
+    }
   }
   if (prob == null) return null;
   if (!o) { o = estOdds(Math.max(prob, 0.01)); est = true; }
@@ -668,15 +674,19 @@ function renderCombis() {
 
 // ---------- onglet Joueurs ----------
 const oddCell = (p) => (p.o ? `<span class="o ${p.value ? 'val' : ''}" title="Cote buteur France estimée (d'après Bet365)">${p.value ? '◆ ' : ''}${odd(p.o)}</span>` : '<span class="o">–</span>');
-const fjState = { stat: 'pd', day: null, game: 'all', serie: 'all', q: '', max: 40 };
+const fjState = { stat: 'pd', day: null, game: 'all', serie: 'all', q: '', max: 40, sort: 'serie', comp: 'all' };
 const FJ_STATS = { pg: { k: 'g', t: 'Scorer', name: 'Buteur', icon: '⚽', verb: 'a marqué' }, pa: { k: 'a', t: 'Assist', name: 'Passeur', icon: '🅰️', verb: 'a fait une passe décisive' }, pd: { k: 'd', t: 'Decisive', name: 'Décisif', icon: '⭐', verb: 'a marqué ou fait une passe' } };
 function renderJoueurs() {
   const allPre = M.matches.filter((m) => isPre(m)).sort((a, b) => a.date.localeCompare(b.date));
   const today = dayKey(new Date()), tomorrow = dayKey(new Date(Date.now() + 864e5));
   const days = [...new Set(allPre.map((m) => dayKey(m.date)))].sort();
-  if (!fjState.day || !days.includes(fjState.day)) { fjState.day = days[0] || null; fjState.game = 'all'; }
+  if (!fjState.day || (fjState.day !== 'all' && !days.includes(fjState.day))) { fjState.day = days[0] || null; fjState.game = 'all'; }
   const dayName = (k) => (k === today ? 'Aujourd’hui' : k === tomorrow ? 'Demain' : fDayShort.format(new Date(k + 'T12:00:00Z')));
-  const games = allPre.filter((m) => dayKey(m.date) === fjState.day);
+  const dayGames = fjState.day === 'all' ? allPre : allPre.filter((m) => dayKey(m.date) === fjState.day);
+  const comps = [...new Set(dayGames.map((m) => m.slug))];
+  if (fjState.comp !== 'all' && !comps.includes(fjState.comp)) fjState.comp = 'all';
+  const games = fjState.comp === 'all' ? dayGames : dayGames.filter((m) => m.slug === fjState.comp);
+  if (fjState.game !== 'all' && !games.some((m) => m.id === fjState.game)) fjState.game = 'all';
   const S = FJ_STATS[fjState.stat];
   const hitsOf = (r) => (r.h10 ? r.h10[S.k] : 0);
   let rows = [];
@@ -689,7 +699,10 @@ function renderJoueurs() {
   rows = rows.filter((r) => hitsOf(r) >= minH && r[fjState.stat] >= 0.12);
   const qn = (x) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   if (fjState.q) rows = rows.filter((r) => qn(r.name).includes(qn(fjState.q)));
-  rows.sort((a, b) => a.match.date.localeCompare(b.match.date) || a.match.id.localeCompare(b.match.id) || hitsOf(b) - hitsOf(a) || b[fjState.stat] - a[fjState.stat]);
+  // 🔥 plus grosse série d'abord (à série égale : le match le plus tôt), ou 🕐 par heure de match
+  if (fjState.sort === 'serie') rows.sort((a, b) => hitsOf(b) - hitsOf(a) || a.match.date.localeCompare(b.match.date) || b[fjState.stat] - a[fjState.stat]);
+  else rows.sort((a, b) => a.match.date.localeCompare(b.match.date) || a.match.id.localeCompare(b.match.id) || hitsOf(b) - hitsOf(a) || b[fjState.stat] - a[fjState.stat]);
+  const byTime = fjState.sort !== 'serie';
   // les 10 derniers matchs : une case par match, ⚽ = but, 🅰️ = passe (le plus récent à droite)
   const cells = (r) => '<div class="fj-l10" title="10 derniers matchs avec son club (le plus récent à droite)">' + r.l10.map((x) => {
     const ok = S.k === 'g' ? x.g : S.k === 'a' ? x.a : x.g || x.a;
@@ -700,7 +713,7 @@ function renderJoueurs() {
     const leg = legFor(r.match, S.t, r.id);
     const h = r.h10, st = r.status === 'titulaire' ? '<span class="tag win">Titulaire</span>' : r.status === 'remplaçant' ? '<span class="tag">Remplaçant</span>' : r.status === 'incertain' ? '<span class="tag big" title="' + esc(r.absInfo || '') + '">Incertain</span>' : '';
     return '<div class="card prop-card">'
-      + '<div class="pc-head mc" data-id="' + r.match.id + '"><div style="min-width:0"><b>' + esc(r.name) + '</b> ' + st + '<small>' + img(r.team.logo, 'logo', 'width:14px;height:14px;vertical-align:-2px') + ' ' + esc(r.team.short) + ' vs ' + esc(r.opp.short) + ' · ' + esc(comp(r.match.slug).short) + '</small></div></div>'
+      + '<div class="pc-head mc" data-id="' + r.match.id + '"><div style="min-width:0"><b>' + esc(r.name) + '</b> ' + st + '<small>' + img(r.team.logo, 'logo', 'width:14px;height:14px;vertical-align:-2px') + ' ' + esc(r.team.short) + ' vs ' + esc(r.opp.short) + ' · ' + esc(comp(r.match.slug).short) + ' · ' + fDayShort.format(new Date(r.match.date)) + ' ' + fTime.format(new Date(r.match.date)) + '</small></div></div>'
       + '<div class="pc-bet"><div><div class="pr-k">' + S.icon + ' ' + S.name + '</div><b class="pc-label">' + esc(r.name.split(' ').slice(-1)[0]) + ' ' + ({ pg: 'buteur', pa: 'passeur décisif', pd: 'décisif' })[fjState.stat] + '</b><div class="small muted">Saison : ' + r.g + ' but' + (r.g > 1 ? 's' : '') + ', ' + r.a + ' passe' + (r.a > 1 ? 's' : '') + ' en ' + (r.m ?? '?') + ' matchs</div></div>'
       + '<div class="pc-right"><b class="sure-p">' + pctN(r[fjState.stat]) + ' %</b>' + (leg ? '<span class="solid-odd">' + odd(leg.odds) + (leg.est ? '≈' : '') + '</span><button class="add" data-add="' + esc(leg.id) + '">+</button>' : '') + '</div></div>'
       + '<div class="pr-row"><span class="pr-k">10 derniers matchs</span><span><b>' + hitsOf(r) + '/' + h.n + '</b> ' + S.verb + '</span></div>' + cells(r)
@@ -710,13 +723,17 @@ function renderJoueurs() {
     + '<div class="segmented serie-seg">' + Object.entries(FJ_STATS).map(([k, x]) => '<button class="' + (fjState.stat === k ? 'active' : '') + '" data-fjstat="' + k + '">' + x.icon + ' ' + x.name + '</button>').join('') + '</div>'
     + '<p class="note">Chaque case = un des 10 derniers matchs du joueur avec son club (championnat et coupes d’Europe), le plus récent à droite. Case verte = ' + ({ pg: 'il a marqué', pa: 'il a fait une passe décisive', pd: 'il a marqué ou fait une passe' })[fjState.stat] + '.</p>'
     + '<div class="odds-bands"><span class="pr-k">Série</span><div class="segmented">' + [['all', 'Tous'], ['3', '3/10 et +'], ['5', '5/10 et +']].map(([k, l]) => '<button class="' + (fjState.serie === k ? 'active' : '') + '" data-fjserie="' + k + '">' + l + '</button>').join('') + '</div></div>'
+    + '<div class="odds-bands"><span class="pr-k">Trier</span><div class="segmented">' + [['serie', '🔥 Plus grosse série'], ['heure', '🕐 Heure du match']].map(([k, l]) => '<button class="' + (fjState.sort === k ? 'active' : '') + '" data-fjsort="' + k + '">' + l + '</button>').join('') + '</div></div>'
     + '<div class="p-tools"><input id="fjSearch" type="search" placeholder="🔍 Chercher un joueur" value="' + esc(fjState.q) + '"></div>'
-    + '<div class="night-scroll">' + days.map((k) => '<button class="' + (k === fjState.day ? 'active' : '') + '" data-fjday="' + k + '"><b>' + dayName(k) + '</b><small>' + allPre.filter((m) => dayKey(m.date) === k).length + ' matchs</small></button>').join('') + '</div>'
-    + '<div class="chips game-chips"><button class="chip ' + (fjState.game === 'all' ? 'active' : '') + '" data-fjgame="all">Tous les matchs</button>' + games.map((m) => '<button class="chip ' + (fjState.game === m.id ? 'active' : '') + '" data-fjgame="' + m.id + '">' + img(m.h.logo) + esc(m.h.short) + ' - ' + img(m.a.logo) + esc(m.a.short) + ' · ' + fTime.format(new Date(m.date)) + '</button>').join('') + '</div>'
-    + (rows.length ? rows.slice(0, fjState.max).map((r, i, a) => (i === 0 || a[i - 1].match.id !== r.match.id ? '<div class="day-head p-match">' + img(r.match.h.logo, 'logo', 'width:20px;height:20px') + esc(r.match.h.short) + ' - ' + img(r.match.a.logo, 'logo', 'width:20px;height:20px') + esc(r.match.a.short) + ' <span class="small muted">' + esc(comp(r.match.slug).short) + ' · ' + fTime.format(new Date(r.match.date)) + '</span></div>' : '') + card(r)).join('') + (rows.length > fjState.max ? '<button class="btn-sm ghost more-btn" id="fjMore">Voir plus (' + (rows.length - fjState.max) + ')</button>' : '') : '<div class="card empty">Aucun joueur pour ce choix.</div>')
-    + '<p class="note">Cote buteur = estimation France (≈ Betclic) d’après Bet365. Cotes passeur et décisif ≈ estimées : ESPN ne les donne pas.</p>';
+    + '<div class="night-scroll"><button class="' + (fjState.day === 'all' ? 'active' : '') + '" data-fjday="all"><b>Tous les jours</b><small>' + allPre.length + ' matchs</small></button>' + days.map((k) => '<button class="' + (k === fjState.day ? 'active' : '') + '" data-fjday="' + k + '"><b>' + dayName(k) + '</b><small>' + allPre.filter((m) => dayKey(m.date) === k).length + ' matchs</small></button>').join('') + '</div>'
+    + '<div class="chips game-chips"><button class="chip ' + (fjState.comp === 'all' ? 'active' : '') + '" data-fjcomp="all">Tous les championnats</button>' + comps.map((c) => '<button class="chip ' + (fjState.comp === c ? 'active' : '') + '" data-fjcomp="' + c + '">' + img(comp(c).logo) + esc(comp(c).name) + '</button>').join('') + '</div>'
+    + (fjState.day === 'all' ? '' : '<div class="chips game-chips"><button class="chip ' + (fjState.game === 'all' ? 'active' : '') + '" data-fjgame="all">Tous les matchs</button>' + games.map((m) => '<button class="chip ' + (fjState.game === m.id ? 'active' : '') + '" data-fjgame="' + m.id + '">' + img(m.h.logo) + esc(m.h.short) + ' - ' + img(m.a.logo) + esc(m.a.short) + ' · ' + fTime.format(new Date(m.date)) + '</button>').join('') + '</div>')
+    + (rows.length ? rows.slice(0, fjState.max).map((r, i, a) => (byTime && (i === 0 || a[i - 1].match.id !== r.match.id) ? '<div class="day-head p-match">' + img(r.match.h.logo, 'logo', 'width:20px;height:20px') + esc(r.match.h.short) + ' - ' + img(r.match.a.logo, 'logo', 'width:20px;height:20px') + esc(r.match.a.short) + ' <span class="small muted">' + esc(comp(r.match.slug).short) + ' · ' + fTime.format(new Date(r.match.date)) + '</span></div>' : '') + card(r)).join('') + (rows.length > fjState.max ? '<button class="btn-sm ghost more-btn" id="fjMore">Voir plus (' + (rows.length - fjState.max) + ')</button>' : '') : '<div class="card empty">Aucun joueur pour ce choix.</div>')
+    + '<p class="note">Cote buteur = estimation France (≈ Betclic) d’après Bet365. Cotes passeur et décisif ≈ estimées avec la marge habituelle des books français sur ces paris (plus forte qu’au buteur) : ESPN ne les donne pas.</p>';
   view.querySelectorAll('[data-fjstat]').forEach((b) => b.onclick = () => { fjState.stat = b.dataset.fjstat; fjState.max = 40; haptic('tick'); render(); });
   view.querySelectorAll('[data-fjserie]').forEach((b) => b.onclick = () => { fjState.serie = b.dataset.fjserie; fjState.max = 40; haptic('tick'); render(); });
+  view.querySelectorAll('[data-fjsort]').forEach((b) => b.onclick = () => { fjState.sort = b.dataset.fjsort; fjState.max = 40; haptic('tick'); render(); });
+  view.querySelectorAll('[data-fjcomp]').forEach((b) => b.onclick = () => { fjState.comp = b.dataset.fjcomp; fjState.game = 'all'; fjState.max = 40; haptic('tick'); render(); });
   view.querySelectorAll('[data-fjday]').forEach((b) => b.onclick = () => { fjState.day = b.dataset.fjday; fjState.game = 'all'; fjState.max = 40; haptic('tick'); render(); });
   view.querySelectorAll('[data-fjgame]').forEach((b) => b.onclick = () => { fjState.game = b.dataset.fjgame; fjState.max = 40; haptic('tick'); render(); });
   const se = $('#fjSearch'); let tmo; se.oninput = () => { clearTimeout(tmo); tmo = setTimeout(() => { fjState.q = se.value.trim(); fjState.max = 40; render(); const n = $('#fjSearch'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
