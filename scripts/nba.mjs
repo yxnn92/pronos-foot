@@ -124,7 +124,7 @@ async function main() {
     let margin = pr.margin - ih + ia, total = pr.total; // les remplaçants marquent autant : pas d'effet mesuré sur le total
     const pModel = phi(margin / P.sigma);
     let pH = pModel, src = 'modèle';
-    if (s.odds?.ml) { const [mh] = fair2(s.odds.ml[0], s.odds.ml[1]); pH = 0.35 * pModel + 0.65 * mh; src = 'modèle + cotes'; }
+    if (s.odds?.ml) { const [mh] = fair2(s.odds.ml[0], s.odds.ml[1]); pH = 0.2 * pModel + 0.8 * mh; src = 'modèle + cotes'; }
     else if (s.espn) { pH = 0.6 * pModel + 0.4 * s.espn.h; src = 'modèle + ESPN'; }
     if (s.odds?.total?.line) total = 0.4 * total + 0.6 * s.odds.total.line;
     const tLine = s.odds?.total?.line || Math.round(total) + 0.5;
@@ -315,7 +315,7 @@ function gradeNba(pk, g, b) {
 function nbaCombo(ms) {
   const legs = [];
   for (const g of ms) {
-    for (const p of g.picks) if (p.odds >= 1.12 && p.p >= 0.58) legs.push({ gid: g.id, type: p.type, key: p.key, label: p.label, p: p.p, odds: p.odds, est: p.est, match: `${g.a.abbr} @ ${g.h.abbr}`, date: g.date });
+    for (const p of g.picks) if (p.type === 'ML' && p.odds >= 1.12 && p.p >= 0.55) legs.push({ gid: g.id, type: p.type, key: p.key, label: p.label, p: p.p, odds: p.odds, est: p.est, match: `${g.a.abbr} @ ${g.h.abbr}`, date: g.date });
     const pp = g.props.find((x) => x.p >= 0.68 && x.odds >= 1.15 && !x.injured);
     if (pp) legs.push({ gid: g.id, type: 'PROP', key: pp.stat + pp.line, pid: pp.pid, stat: pp.stat, line: pp.line, label: pp.label, p: pp.p, odds: pp.odds, est: true, match: `${g.a.abbr} @ ${g.h.abbr}`, date: g.date });
   }
@@ -327,7 +327,7 @@ function nbaCombo(ms) {
     for (let i = start; i < L.length; i++) {
       const x = L[i];
       if (ch.some((c) => c.gid === x.gid)) continue;
-      if (x.type !== 'ML' && ch.some((c) => c.type === x.type)) continue;
+      if (x.type === 'PROP' && ch.filter((c) => c.type === 'PROP').length >= 2) continue;
       ch.push(x); rec(i + 1, ch, o * x.odds, p * x.p); ch.pop();
     }
   };

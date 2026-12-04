@@ -1121,6 +1121,7 @@ function setSport(s) {
   window.scrollTo({ top: 0 });
 }
 function updateSportBar() {
+  const fm = document.getElementById('footModel'); if (fm) fm.textContent = SPORT === 'nba' ? 'Probabilités NBA : modèle Elo (forme, repos, blessés) mélangé aux cotes du bookmaker ; paris joueurs testés sur 2 saisons. Données ESPN.' : 'Probabilités calculées par un modèle statistique (Elo + loi de Poisson) mélangé aux cotes du marché. Données ESPN.';
   const sb = document.querySelector('#tabs [data-tab=semaine]'); if (sb) sb.style.display = SPORT === 'nba' ? 'none' : '';
   const pf = document.querySelector('#tabs [data-tab=perf] span'); if (pf) pf.textContent = SPORT === 'nba' ? 'Bilan' : 'Perf';
   document.querySelectorAll('#sportBar [data-sport]').forEach((b) => b.classList.toggle('active', b.dataset.sport === SPORT));
@@ -1205,7 +1206,8 @@ function nbaSolidHtml(max = 10) {
 function nbaComboHtml() {
   const keys = Object.keys(NBC).sort(); if (!keys.length) return '';
   const t = nightKeyNba(Date.now());
-  const c = NBC[t] || NBC[keys.find((k) => k > t)] || NBC[keys[keys.length - 1]];
+  const c = NBC[t] || NBC[keys.find((k) => k > t)];
+  if (!c) { const last = NBC[keys[keys.length - 1]]; return `<div class="card pad empty">Pas de combiné du jour pour cette nuit (pas assez de paris sûrs).${last?.result ? ` Dernier : ${esc(nightLabel(last.night))}, ${last.result.win ? '✓ gagné' : '✗ perdu'}.` : ''}</div>`; }
   const status = c.result ? (c.result.win ? '<span class="tag win">✓ Combiné gagné</span>' : '<span class="tag lose">✗ Combiné perdu</span>') : '<span class="small muted">Le plus probable pour une cote ≈ 2. Figé au 1er match de la nuit.</span>';
   const legSt = (l) => l.win === true ? '<span class="tag win">✓</span>' : l.win === false ? '<span class="tag lose">✗</span>' : `<span class="o">${odd(l.odds)}${l.est ? '≈' : ''}</span>`;
   const ids = c.legs.map((l) => `nba|${l.gid}|${l.type}|${l.type === 'PROP' ? `${l.pid}:${l.stat}:${l.line}` : l.key}`).join(',');
@@ -1253,6 +1255,7 @@ function renderNbaMatchs() {
     html += `<div class="day-head">🏀 ${esc(nightLabel(nbaNight))} <span class="small muted">${gs.length} matchs · heure de Paris</span></div>
       <p class="note">Chances calculées à l'avance. Les cotes, les blessés et les paris joueurs arrivent la veille du match. 😴 = 2e match en 2 soirs.</p>
       <div class="card" style="overflow:hidden">${gs.map((g) => { const fav = g.pH >= 0.5 ? g.h : g.a, pf = Math.max(g.pH, 1 - g.pH);
+        if (/TBD/.test(g.h.abbr + g.a.abbr)) return `<div class="mini nba-mini"><div class="t">${fTime.format(new Date(g.date))}</div><div class="n">🏆 NBA Cup : équipes pas encore connues</div><div></div></div>`;
         return `<div class="mini nba-mini"><div class="t">${fTime.format(new Date(g.date))}</div><div class="n">${img(g.a.logo)}${esc(g.a.abbr)} <span class="muted">@</span> ${img(g.h.logo)}${esc(g.h.abbr)}${g.b2b.length ? ` <span class="tag big" style="padding:2px 6px">😴 ${esc(g.b2b.join(', '))}</span>` : ''}${g.cup ? ' 🏆' : ''}</div><div style="text-align:right"><b>${esc(fav.abbr)} ${pctN(pf)} %</b><div class="small muted">≈ ${g.total} pts</div></div></div>`; }).join('')}</div>`;
   }
   view.innerHTML = html;
@@ -1440,7 +1443,7 @@ function renderNbaPerf() {
   const weeks = new Map(); for (const p of [...picks, ...props]) { const k = isoWeek(p.date); const w = weeks.get(k) || { n: 0, w: 0 }; w.n++; if (p.win) w.w++; weeks.set(k, w); }
   const wk = [...weeks].sort((a, b) => a[0].localeCompare(b[0])).slice(-12);
   const chart = wk.length ? `<div class="card pad"><div class="wk-chart">${wk.map(([k, w]) => `<div class="wk"><span class="wk-v">${Math.round(100 * w.w / w.n)}%</span><i style="height:${Math.max(6, 100 * w.w / w.n)}%;background:${w.w / w.n >= 0.6 ? 'var(--win)' : w.w / w.n >= 0.5 ? 'var(--gold)' : 'var(--lose)'}"></i><small>S${k.split('-S')[1]}</small></div>`).join('')}</div><p class="note" style="margin:8px 0 0">Part des pronos gagnés chaque semaine (tous types).</p></div>` : '';
-  const cal = NBP?.calibration ? Object.entries(NBP.calibration).sort().map(([k, c]) => `<tr><td class="l">${k} %</td><td>${pct(c.announced)}</td><td><b>${pct(c.real)}</b></td><td>${c.n}</td></tr>`).join('') : '';
+  const cal = NBP?.calibration ? Object.entries(NBP.calibration).sort().map(([k, c]) => `<tr><td class="l">${pct(c.announced)}</td><td><b>${pct(c.real)}</b></td><td>${c.n}</td></tr>`).join('') : '';
   view.innerHTML = `<h2>📈 Bilan NBA</h2>
     <div class="kpis"><div class="card kpi"><div><div class="v">${eur(cbGain)}</div><div class="l">Si tu avais misé 10 € sur chaque combiné du jour (${cbw}/${cb.length} gagnés)</div></div></div>
       <div class="card kpi"><div><div class="v">${eur(mlGain)}</div><div class="l">Si tu avais misé 10 € sur chaque prono vainqueur</div></div></div></div>
@@ -1448,7 +1451,7 @@ function renderNbaPerf() {
     ${types.length ? `<div class="card table-wrap"><table><thead><tr><th class="l">Type</th><th>Gagnés</th><th>Réussite</th><th>Annoncé</th><th>10 €/pari</th></tr></thead><tbody>${types.map(([l, a]) => `<tr><td class="l">${l}</td><td>${a.w}/${a.n}</td><td><b>${pct(a.w / a.n)}</b></td><td class="muted">${pct(a.ann)}</td><td>${eur(a.gain)}</td></tr>`).join('')}</tbody></table></div>
       <p class="note">« Annoncé » = la proba moyenne donnée avant les matchs. Si « Réussite » est proche, le modèle est honnête. Les paris joueurs sont suivis depuis le 1er décembre.</p>` : '<p class="note">Le suivi démarre : les pronos sont enregistrés avant chaque match et corrigés le matin.</p>'}
     ${chart ? '<h3>Semaine par semaine</h3>' + chart : ''}
-    ${cal ? `<h3>Test sur les saisons passées (${NBP.after?.n || ''} matchs)</h3><div class="card table-wrap"><table><thead><tr><th class="l">Chances annoncées</th><th>Moyenne annoncée</th><th>Réellement passé</th><th>Matchs</th></tr></thead><tbody>${cal}</tbody></table></div>
+    ${cal ? `<h3>Test sur les saisons passées (${NBP.after?.n || ''} matchs)</h3><div class="card table-wrap"><table><thead><tr><th class="l">Annoncé</th><th>Réellement passé</th><th>Matchs</th></tr></thead><tbody>${cal}</tbody></table></div>
     <p class="note">Sur 2 saisons, le modèle trouve le bon vainqueur ${NBP.after?.acc ?? '?'} % du temps, et ses pourcentages sont fiables. Les paris joueurs ont été testés sur 550 000 paris passés. Réglé automatiquement chaque lundi.</p>` : ''}`;
 }
 

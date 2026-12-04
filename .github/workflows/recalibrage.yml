@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: pronos
+  group: recalibrage
   cancel-in-progress: false
 
 jobs:

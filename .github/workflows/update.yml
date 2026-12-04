@@ -69,3 +69,24 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+
+  # Étape 3 : GitHub saute la plupart des lancements programmés (3 par jour au lieu de 50).
+  # Donc chaque mise à jour attend un peu puis relance la suivante elle-même (gratuit : dépôt public).
+  # Les horaires « schedule » restent en secours si la chaîne s'arrête.
+  suite:
+    needs: deploy
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Attendre puis lancer la mise à jour suivante
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          H=$((10#$(date -u +%H)))
+          # heure UTC : soirée (17h-1h à Paris) toutes les 15 min, nuit NBA (1h-6h) toutes les 30 min, journée toutes les heures
+          if [ $H -ge 16 ]; then W=13; elif [ $H -lt 5 ]; then W=28; else W=57; fi
+          echo "prochaine mise à jour dans $W min"
+          sleep $((W*60))
+          gh workflow run update.yml --ref main -R "$GITHUB_REPOSITORY"
