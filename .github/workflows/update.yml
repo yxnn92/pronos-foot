@@ -18,14 +18,15 @@ permissions:
   id-token: write
   actions: read
 
-concurrency:
-  group: pronos
-  cancel-in-progress: false
+# Pas de verrou global : sinon l'attente de la relance (étape 3) bloquait la mise en ligne pendant 1 h.
 
 jobs:
   # Étape 1 : calculer les pronos et préparer le site
   update:
     runs-on: ubuntu-latest
+    concurrency:
+      group: pronos-update
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
 
@@ -63,6 +64,9 @@ jobs:
   deploy:
     needs: update
     runs-on: ubuntu-latest
+    concurrency:
+      group: pronos-deploy
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -77,6 +81,10 @@ jobs:
     needs: deploy
     if: always()
     runs-on: ubuntu-latest
+    # une seule attente à la fois : la plus récente remplace l'ancienne (pas de relances en double)
+    concurrency:
+      group: pronos-suite
+      cancel-in-progress: true
     permissions:
       actions: write
     steps:
