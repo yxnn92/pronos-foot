@@ -1333,11 +1333,14 @@ function renderNbaCombis() {
   $('#shareMine')?.addEventListener('click', () => shareCombo('Mon combiné NBA', mine, mine.reduce((t, l) => t * l.odds, 1)));
   view.querySelectorAll('[data-addall]').forEach((b) => b.onclick = () => { const ids = b.dataset.addall.split(','); ids.forEach((id) => addLeg(id, true)); toast(`${ids.length} paris ajoutés à ton combiné`); updateMyCount(); render(); });
 }
-const pState = { stat: 'all', game: 'all', max: 40, band: 'all', serie: '8', abs: false, q: '' };
+const pState = { stat: 'all', game: 'all', night: null, max: 40, band: 'all', serie: '8', abs: false, q: '' };
 const P_BANDS = [['all', 'Toutes', 1.3, 99], ['1.3-1.5', '1,30 – 1,50', 1.3, 1.5], ['1.5-1.8', '1,50 – 1,80', 1.5, 1.8], ['1.8-2.2', '1,80 – 2,20', 1.8, 2.2]];
 const STAT_NAME = { pts: 'Points', reb: 'Rebonds', ast: 'Passes', tpm: '3 points', dd: 'Double-double', td: 'Triple-double' };
 function renderNbaJoueurs() {
-  const games = NB.games.filter((g) => g.state === 'pre').sort((a, b) => a.date.localeCompare(b.date));
+  const allPre = NB.games.filter((g) => g.state === 'pre').sort((a, b) => a.date.localeCompare(b.date));
+  const curN = nightKeyNba(Date.now()), pNights = [...new Set(allPre.map((g) => nightKeyNba(g.date)))].sort();
+  if (!pState.night || !pNights.includes(pState.night)) { pState.night = pNights[0] || null; pState.game = 'all'; }
+  const games = allPre.filter((g) => nightKeyNba(g.date) === pState.night);
   const band = P_BANDS.find((b) => b[0] === pState.band) || P_BANDS[0];
   let list = games.flatMap((g) => g.props.filter((p) => p.odds >= band[2] && p.odds < band[3]).map((p) => ({ ...p, g })));
   if (pState.stat !== 'all') list = list.filter((p) => p.stat === pState.stat || (pState.stat === 'dd' && p.stat === 'td'));
@@ -1378,7 +1381,8 @@ function renderNbaJoueurs() {
     + '<div class="odds-bands"><span class="pr-k">Cote</span><div class="segmented">' + P_BANDS.map((b) => '<button class="' + (pState.band === b[0] ? 'active' : '') + '" data-pband="' + b[0] + '">' + b[1] + '</button>').join('') + '</div></div>'
     + '<div class="p-tools"><input id="pSearch" type="search" placeholder="🔍 Chercher un joueur" value="' + esc(pState.q) + '"><div class="chips">' + '<button class="chip ' + (pState.abs ? 'active' : '') + '" data-pabs="1">🚑 Profite d’une absence</button>' + '</div></div>'
     + '<div class="filters"><div class="chips">' + chip('all', 'Tous') + chip('pts', 'Points') + chip('reb', 'Rebonds') + chip('ast', 'Passes') + chip('tpm', '3 points') + chip('dd', 'Double-double') + '</div>'
-    + '<select id="pGame"><option value="all">Tous les matchs</option>' + games.map((g) => '<option value="' + g.id + '" ' + (pState.game === g.id ? 'selected' : '') + '>' + esc(g.a.abbr + ' @ ' + g.h.abbr) + ' · ' + fTime.format(new Date(g.date)) + '</option>').join('') + '</select>'
+    + '</div><div class="night-scroll">' + pNights.map((k) => '<button class="' + (k === pState.night ? 'active' : '') + '" data-pnight="' + k + '"><b>' + nightShort(k, curN) + '</b><small>' + allPre.filter((g) => nightKeyNba(g.date) === k).length + ' matchs</small></button>').join('') + '</div>'
+    + '<div class="chips game-chips"><button class="chip ' + (pState.game === 'all' ? 'active' : '') + '" data-pgame="all">Tous les matchs</button>' + games.map((g) => '<button class="chip ' + (pState.game === g.id ? 'active' : '') + '" data-pgame="' + g.id + '">' + img(g.a.logo) + esc(g.a.abbr) + ' @ ' + img(g.h.logo) + esc(g.h.abbr) + ' · ' + fTime.format(new Date(g.date)) + '</button>').join('') + '</div><div>'
     + '</div>'
     + (list.length ? list.slice(0, pState.max).map((p, i, a) => (i === 0 || a[i - 1].g.id !== p.g.id ? '<div class="day-head p-match">' + img(p.g.a.logo, 'logo', 'width:20px;height:20px') + esc(p.g.a.abbr) + ' @ ' + img(p.g.h.logo, 'logo', 'width:20px;height:20px') + esc(p.g.h.abbr) + ' <span class="small muted">' + fDayShort.format(new Date(p.g.date)) + ' · ' + fTime.format(new Date(p.g.date)) + '</span></div>' : '') + card(p)).join('') + (list.length > pState.max ? '<button class="btn-sm ghost more-btn" id="pMore">Voir plus (' + (list.length - pState.max) + ')</button>' : '') : '<div class="card empty">Aucun joueur en série pour ce choix.</div>');
   view.querySelectorAll('[data-pstat]').forEach((b) => b.onclick = () => { pState.stat = b.dataset.pstat; pState.max = 30; render(); });
@@ -1386,7 +1390,8 @@ function renderNbaJoueurs() {
   view.querySelectorAll('[data-pabs]').forEach((b) => b.onclick = () => { pState.abs = !pState.abs; pState.max = 40; haptic('tick'); render(); });
   const se = $('#pSearch'); let tmo; se.oninput = () => { clearTimeout(tmo); tmo = setTimeout(() => { pState.q = se.value.trim(); pState.max = 30; render(); const n = $('#pSearch'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
   view.querySelectorAll('[data-pband]').forEach((b) => b.onclick = () => { pState.band = b.dataset.pband; pState.max = 30; render(); });
-  $('#pGame').onchange = (e) => { pState.game = e.target.value; pState.max = 30; render(); };
+  view.querySelectorAll('[data-pnight]').forEach((b) => b.onclick = () => { pState.night = b.dataset.pnight; pState.game = 'all'; pState.max = 40; haptic('tick'); render(); });
+  view.querySelectorAll('[data-pgame]').forEach((b) => b.onclick = () => { pState.game = b.dataset.pgame; pState.max = 40; haptic('tick'); render(); });
   $('#pMore')?.addEventListener('click', () => { pState.max += 30; render(); });
 }
 let nbaDefStat = 'pts';
