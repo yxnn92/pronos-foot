@@ -1,6 +1,6 @@
 // Vraies cotes Betclic (France) via The Odds API, offre gratuite : 500 crédits par mois.
 // 1 crédit par compétition et par type de pari → on relève les cotes UNE fois par jour (≈ 20 h d'écart),
-// et seulement pour les compétitions qui ont un match dans les 36 h. Clé dans le secret GitHub ODDS_API_KEY.
+// et seulement pour les compétitions qui ont un match dans les 36 h. Clé dans le secret GitHub ODDS_API_KEY. (ajoutée le 05/12/2026)
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
