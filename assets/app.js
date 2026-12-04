@@ -1635,7 +1635,15 @@ $('#themeBtn').onclick = () => {
   document.documentElement.dataset.theme = dark ? 'light' : 'dark';
   try { localStorage.setItem('theme', document.documentElement.dataset.theme); } catch (e) {}
 };
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// nouvelle version en ligne : le téléphone la prend tout seul (vérifie à chaque retour sur l’appli, puis recharge une fois)
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const hadSw = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSw && !reloaded) { reloaded = true; location.reload(); } });
+}
 
 
 // =================== Aide, explications, gestes ===================
