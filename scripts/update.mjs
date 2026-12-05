@@ -353,7 +353,7 @@ function teamTrends(team, hist, venue) {
 
 // ---------- explication du prono en une phrase ----------
 function explain(e, pr, picks, hHist, aHist, imp, h2h) {
-  const mp = picks.find((p) => p.type === '1N2');
+  const mp = picks.find((p) => p.type === '1N2') || (() => { const k = ['h', 'd', 'a'].reduce((x, y) => (pr.p[y] > pr.p[x] ? y : x)); return { key: k, p: pr.p[k] }; })();
   const form = (hist, t) => { const l = hist.slice(0, 5).map((r) => { const me = r.h.id === t.id; const f = me ? r.hs : r.as, a = me ? r.as : r.hs; return f > a ? 'V' : f === a ? 'N' : 'D'; }); return { w: l.filter((x) => x === 'V').length, l: l.filter((x) => x === 'D').length, n: l.length }; };
   const fh = form(hHist, e.h), fa = form(aHist, e.a);
   const [eh, ea] = pr.elo, diff = eh - ea;

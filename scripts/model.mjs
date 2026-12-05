@@ -253,7 +253,8 @@ export function buildPicks(pr, odds, names) {
   const best = ['h', 'd', 'a'].reduce((x, y) => (pr.p[y] > pr.p[x] ? y : x));
   let st = stars('1N2', pr.p[best]);
   if (pr.market && Math.abs(pr.model[best] - pr.market[best]) > 0.12) st = Math.max(1, st - 1);
-  picks.push({ type: '1N2', key: best, label: lab[best], p: pr.p[best], odds: odds?.x12?.[oddIdx[best]] ?? null, stars: st });
+  // « Victoire » seulement si on lui donne au moins 50 % (en dessous : 41 % de réussite réelle) ; sinon la double chance suffit.
+  if (pr.p[best] >= 0.5) picks.push({ type: '1N2', key: best, label: lab[best], p: pr.p[best], odds: odds?.x12?.[oddIdx[best]] ?? null, stars: st });
 
   // Double chance
   const dcLab = { '1N': `${names.h} ou nul`, 'N2': `Nul ou ${names.a}`, '12': `${names.h} ou ${names.a}` };
@@ -276,7 +277,8 @@ export function buildPicks(pr, odds, names) {
   // Les deux équipes marquent
   const yes = pr.btts >= 0.5;
   const pB = yes ? pr.btts : r3(1 - pr.btts);
-  picks.push({ type: 'BTTS', key: yes ? 'yes' : 'no', label: yes ? 'Les deux équipes marquent' : 'Une équipe ne marque pas', p: pB, odds: null, stars: stars('BTTS', pB) });
+  // « Les deux marquent » seulement à partir de 55 % (en dessous : 42 % de réussite réelle)
+  if (yes && pB >= 0.55) picks.push({ type: 'BTTS', key: 'yes', label: 'Les deux équipes marquent', p: pB, odds: null, stars: stars('BTTS', pB) });
 
   // Value bets : notre probabilité × la cote ≥ 1,05
   if (odds?.x12) {

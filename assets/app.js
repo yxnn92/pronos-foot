@@ -124,7 +124,7 @@ function absentsHtml(m) {
 
 // ---------- helpers matchs ----------
 const isPre = (m) => m.state === 'pre';
-const mainPick = (m) => m.picks.find((p) => p.type === '1N2');
+const mainPick = (m) => m.picks.find((p) => p.type === '1N2') || m.picks.find((p) => p.type === 'DC') || m.picks[0]; // victoire sous 50 % : la double chance devient le prono principal
 const values = (m) => m.picks.filter((p) => p.type === 'Value');
 const bigMatch = (m) => (m.pred.elo[0] + m.pred.elo[1]) / 2 >= 1800 || Math.min(...m.pred.elo) >= 1760;
 const matchText = (m) => `${m.h.name} ${m.a.name} ${m.h.short} ${m.a.short} ${comp(m.slug).name}`.toLowerCase();
@@ -481,10 +481,10 @@ let allowBoring = false;
 try { allowBoring = localStorage.getItem('parisClassiques') === '1'; } catch (e) {}
 function allLegs(m, withPlayers = false, all = false) {
   const out = [];
-  for (const k of ['h', 'd', 'a']) out.push(legFor(m, '1N2', k));
+  for (const k of ['h', 'd', 'a']) if (m.pred.p[k] >= 0.5) out.push(legFor(m, '1N2', k)); // victoire seulement à 50 % ou plus
   for (const k of ['1N', 'N2']) out.push(legFor(m, 'DC', k));
   for (const L of all ? ['0.5', '1.5', '2.5', '3.5'] : ['1.5', '2.5']) { out.push(legFor(m, 'Buts', 'o' + L)); out.push(legFor(m, 'Buts', 'u' + L)); }
-  if (m.slug !== 'ita.1') out.push(legFor(m, 'BTTS', 'yes')); // « une équipe ne marque pas » et Serie A retirés (trop peu de réussite)
+  if (m.slug !== 'ita.1' && m.pred.btts >= 0.55) out.push(legFor(m, 'BTTS', 'yes')); // « une équipe ne marque pas » et Serie A retirés (trop peu de réussite)
   const legs = out.filter((l) => l && l.p >= 0.15 && l.p <= 0.97 && l.odds >= 1.05 && (all || allowBoring || !isBoring(l)));
   return withPlayers ? legs.concat(playerLegs(m)) : legs;
 }
