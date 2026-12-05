@@ -482,7 +482,7 @@ try { allowBoring = localStorage.getItem('parisClassiques') === '1'; } catch (e)
 function allLegs(m, withPlayers = false, all = false) {
   const out = [];
   for (const k of ['h', 'd', 'a']) out.push(legFor(m, '1N2', k));
-  for (const k of ['1N', 'N2', '12']) out.push(legFor(m, 'DC', k));
+  for (const k of ['1N', 'N2']) out.push(legFor(m, 'DC', k));
   for (const L of all ? ['0.5', '1.5', '2.5', '3.5'] : ['1.5', '2.5']) { out.push(legFor(m, 'Buts', 'o' + L)); out.push(legFor(m, 'Buts', 'u' + L)); }
   if (m.slug !== 'ita.1') out.push(legFor(m, 'BTTS', 'yes')); // « une équipe ne marque pas » et Serie A retirés (trop peu de réussite)
   const legs = out.filter((l) => l && l.p >= 0.15 && l.p <= 0.97 && l.odds >= 1.05 && (all || allowBoring || !isBoring(l)));
@@ -983,7 +983,7 @@ function fichePronos(m) {
       <div class="mk">${mkRow(esc(m.h.short), p.p.h, o?.[0], arrow(0), 'var(--home)')}${mkRow('Match nul', p.p.d, o?.[1], arrow(1), 'var(--draw)')}${mkRow(esc(m.a.short), p.p.a, o?.[2], arrow(2), 'var(--away)')}</div>
       ${p.market ? `<p class="note">Modèle seul : ${pct(p.model.h)} / ${pct(p.model.d)} / ${pct(p.model.a)} · Bookmakers : ${pct(p.market.h)} / ${pct(p.market.d)} / ${pct(p.market.a)}</p>${m.odds.src === 'Betclic' ? `<p class="note">Cotes affichées : <b>vraies cotes Betclic</b>, relevées ${m.odds.bcAt ? fDay.format(new Date(m.odds.bcAt)).toLowerCase() + ' à ' + fTime.format(new Date(m.odds.bcAt)) : 'ce matin'} (une fois par jour). Elles ont pu bouger depuis : vérifie sur Betclic avant de jouer.</p>` : `<p class="note">Cotes affichées : <b>estimation France</b> (≈ Betclic, Winamax…), calculées d'après ${esc(m.odds.rawSrc || 'Bet365')}${m.odds.b365 ? ` (Bet365 : ${m.odds.b365.map(odd).join(' / ')})` : ''}. Les books français reversent moins (≈ 91 % des mises contre ≈ 94 %), d'où des cotes un peu plus basses. Pour un calcul exact, mets ta cote Betclic dans Mon combiné.</p>`}` : '<p class="note">Pas encore de cotes : probabilités du modèle seul.</p>'}
       <h3>Double chance ${info('dc')}</h3>
-      <div class="mk">${mkRow(`${esc(m.h.short)} ou nul`, p.dc['1N'])}${mkRow(`Nul ou ${esc(m.a.short)}`, p.dc['N2'])}${mkRow('Pas de match nul', p.dc['12'])}</div>
+      <div class="mk">${mkRow(`${esc(m.h.short)} ou nul`, p.dc['1N'])}${mkRow(`Nul ou ${esc(m.a.short)}`, p.dc['N2'])}</div>
     </div>
     <div class="card pad section"><h3 style="margin-top:0">Buts dans le match ${info('buts')}</h3>
       <div class="mk"><div class="mk-row mk-head"><span>Ligne</span><span style="text-align:right">Plus</span><span style="text-align:right">Moins</span></div>

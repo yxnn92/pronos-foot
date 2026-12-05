@@ -257,7 +257,7 @@ export function buildPicks(pr, odds, names) {
 
   // Double chance
   const dcLab = { '1N': `${names.h} ou nul`, 'N2': `Nul ou ${names.a}`, '12': `${names.h} ou ${names.a}` };
-  const dcKey = Object.keys(pr.dc).reduce((x, y) => (pr.dc[y] > pr.dc[x] ? y : x));
+  const dcKey = ['1N', 'N2'].reduce((x, y) => (pr.dc[y] > pr.dc[x] ? y : x)); // « équipe 1 ou équipe 2 » retiré le 05/12/2026
   let dcOdds = null;
   if (odds?.x12) {
     const [o1, oN, o2] = odds.x12;
