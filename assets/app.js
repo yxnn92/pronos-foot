@@ -514,7 +514,7 @@ function legWarn(l) {
 function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 function generate(pool, n, target, seed = 1, exclude = null, withPlayers = false) {
   const byMatch = new Map();
-  for (const m of pool) { const legs = allLegs(m, withPlayers).filter((l) => !exclude?.has(l.id)); if (legs.length) byMatch.set(m.id, legs); }
+  for (const m of pool) { const legs = allLegs(m, withPlayers).filter((l) => l.type !== 'Buts' && !exclude?.has(l.id)) /* pas de nombre de buts dans les combinés */; if (legs.length) byMatch.set(m.id, legs); }
   if (byMatch.size < n) return null;
   const rand = rng(seed), mids = [...byMatch.keys()];
   const legScore = (l) => Math.log(l.p * l.odds) - (l.est ? 0.04 : 0);

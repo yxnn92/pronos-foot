@@ -299,7 +299,8 @@ function dailyCombo(ms, history) {
   const adj = comboCalib(history), legs = [];
   for (const m of ms) {
     for (const p of m.picks) {
-      if (!['1N2', 'DC', 'Buts'].includes(p.type) || !p.odds || p.odds < 1.12 || p.p < 0.55) continue;
+      if (!['1N2', 'DC'].includes(p.type) || // pas de nombre de buts dans le combiné du jour
+          !p.odds || p.odds < 1.12 || p.p < 0.55) continue;
       if (p.type === '1N2' && p.key === 'd') continue; // jamais le nul
       const pc = Math.min(0.97, Math.max(0.01, p.p + (adj[legKind(p)] || 0)));
       legs.push({ mid: m.id, type: p.type, key: p.key, label: p.label, p: p.p, pc, odds: p.odds, est: !!p.est, match: `${m.h.short} - ${m.a.short}`, date: m.date, slug: m.slug });
