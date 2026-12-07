@@ -878,3 +878,9 @@ body[data-sport="nba"] .fs-bar i { background: linear-gradient(90deg, #f0541a, #
 .nb-team-h img { width: 22px; height: 22px; }
 .nb-verdict .fs-bar { margin: 12px 0 10px; }
 .nb-verdict p { color: var(--text-2); font-size: 13.5px; line-height: 1.45; }
+
+.nb-dd .fs-dd-btn { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 6px; min-height: 42px; text-align: left; }
+.nb-dd .fs-dd-btn span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nb-dd .fs-dd-menu { min-width: 100%; max-width: 86vw; }
+.nb-dd.r .fs-dd-menu { left: auto; right: 0; }
+.nb-filters .nb-dd:first-child { grid-column: 1 / -1; }

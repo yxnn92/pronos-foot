@@ -1439,7 +1439,7 @@ function renderNbaMatchs() {
 }
 
 // ---------- onglet Joueurs : tableau des taux de réussite (5 / 10 derniers matchs, saison) ----------
-const jState = { stat: 'pts', per: 'l10', min: '70', night: null, game: 'all', pos: 'all', band: 'all', sort: 'rate', value: false, abs: false, q: '', max: 30 };
+const jState = { open: null, stat: 'pts', per: 'l10', min: '70', night: null, game: 'all', pos: 'all', band: 'all', sort: 'rate', value: false, abs: false, q: '', max: 30 };
 const J_BANDS = { all: ['Toutes les cotes', 1.3, 99], low: ['Cote 1,30 – 1,50', 1.3, 1.5], mid: ['Cote 1,50 – 1,80', 1.5, 1.8], high: ['Cote 1,80 et +', 1.8, 99] };
 function nbaPropRow(p, g, sel) {
   const live = liveBar(g, p.pid, p.stat, p.line);
@@ -1476,7 +1476,7 @@ function renderNbaJoueurs() {
   if (jState.q) list = list.filter((x) => qn(x.p.name).includes(qn(jState.q)));
   const sorters = { rate: (a, b) => rate(b.p) - rate(a.p) || (propRates(b.p).s || 0) - (propRates(a.p).s || 0) || b.p.p - a.p.p, value: (a, b) => valueGap(b.p) - valueGap(a.p), time: (a, b) => a.g.date.localeCompare(b.g.date) || rate(b.p) - rate(a.p), odds: (a, b) => b.p.odds - a.p.odds || rate(b.p) - rate(a.p) };
   list.sort(sorters[jState.sort] || sorters.rate);
-  const sel = (id, val, opts) => `<div class="nb-sel-wrap"><select id="${id}">${opts.map(([v, l]) => `<option value="${v}" ${String(val) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
+  const sel = (id, val, opts, right) => { const cur = opts.find(([v]) => v === String(val)) || opts[0]; return '<div class="fs-dd nb-dd' + (right ? ' r' : '') + '"><button class="fs-dd-btn" data-jdd="' + id + '"><span>' + esc(cur[1]) + '</span><span class="chev">▾</span></button>' + (jState.open === id ? '<div class="fs-dd-menu">' + opts.map(([v, l]) => '<button class="' + (v === String(val) ? 'active' : '') + '" data-jddv="' + id + '|' + v + '">' + esc(l) + '</button>').join('') + '</div>' : '') + '</div>'; };
   const statSeg = [['pts', 'Points'], ['reb', 'Rebonds'], ['ast', 'Passes'], ['tpm', '3 pts'], ['dd', 'Double']];
   view.innerHTML = `<div class="nb-jhead"><h2>Paris joueurs ${info('modele')}</h2><span class="small muted">${list.length} joueur${list.length > 1 ? 's' : ''}</span></div>
     <input id="jSearch" class="nb-search" type="search" placeholder="🔍 Chercher un joueur" value="${esc(jState.q)}">
@@ -1485,20 +1485,23 @@ function renderNbaJoueurs() {
     <div class="night-scroll">${nights.map((k) => `<button class="${k === jState.night ? 'active' : ''}" data-jnight="${k}"><b>${nightShort(k, curN)}</b><small>${all.filter((g) => nightKeyNba(g.date) === k).length} matchs</small></button>`).join('')}</div>
     <div class="nb-filters">
       ${sel('jGame', jState.game, [['all', 'Tous les matchs'], ...games.map((g) => [g.id, `${g.a.abbr} @ ${g.h.abbr} · ${fTime.format(new Date(g.date))}`])])}
-      ${sel('jSort', jState.sort, [['rate', 'Tri : 🔥 réussite'], ['value', 'Tri : 💎 valeur'], ['time', 'Tri : 🕐 heure'], ['odds', 'Tri : 💰 cote']])}
-      ${sel('jMin', jState.min, [['all', 'Toute réussite'], ['60', '60 % et +'], ['70', '70 % et +'], ['80', '80 % et +']])}
-      ${sel('jBand', jState.band, Object.entries(J_BANDS).map(([k, v]) => [k, v[0]]))}
-      ${sel('jPos', jState.pos, [['all', 'Tous les postes'], ['G', 'Meneurs'], ['F', 'Ailiers'], ['C', 'Pivots']])}
+      ${sel('jSort', jState.sort, [['rate', 'Tri : 🔥 réussite'], ['value', 'Tri : 💎 valeur'], ['time', 'Tri : 🕐 heure'], ['odds', 'Tri : 💰 cote']], false)}
+      ${sel('jMin', jState.min, [['all', 'Toute réussite'], ['60', '60 % et +'], ['70', '70 % et +'], ['80', '80 % et +']], true)}
+      ${sel('jBand', jState.band, Object.entries(J_BANDS).map(([k, v]) => [k, v[0]]), false)}
+      ${sel('jPos', jState.pos, [['all', 'Tous les postes'], ['G', 'Meneurs'], ['F', 'Ailiers'], ['C', 'Pivots']], true)}
     </div>
     <div class="nb-togs"><button class="chip ${jState.value ? 'active' : ''}" data-jtog="value">💎 Valeur</button><button class="chip ${jState.abs ? 'active' : ''}" data-jtog="abs">🚑 Coéquipier absent</button></div>
     <p class="note nb-legend"><span class="nb-r hi"><b>70%+</b></span> <span class="nb-r md"><b>50-69%</b></span> <span class="nb-r lo"><b>-50%</b></span> part des matchs où la ligne est passée. Cases : 10 derniers matchs, le plus récent à droite. 💎 = passe bien plus souvent que ne le pense la cote. Cotes estimées (≈).</p>
     ${list.length ? list.slice(0, jState.max).map((x) => nbaPropRow(x.p, x.g, jState.per)).join('') + (list.length > jState.max ? `<button class="btn-sm ghost more-btn" id="jMore">Voir plus (${list.length - jState.max})</button>` : '') : '<div class="card empty">Aucun joueur pour ces filtres. Essaie « Toute réussite » ou une autre cote.</div>'}`;
-  const re = () => { jState.max = 30; haptic('tick'); render(); };
+  const re = () => { jState.max = 30; jState.open = null; haptic('tick'); render(); };
+  if (jState.open) view.addEventListener('click', (e) => { if (jState.open && !e.target.closest('.fs-dd')) { jState.open = null; render(); } }, { once: true });
   view.querySelectorAll('[data-jstat]').forEach((b) => b.onclick = () => { jState.stat = b.dataset.jstat; re(); });
   view.querySelectorAll('[data-jper]').forEach((b) => b.onclick = () => { jState.per = b.dataset.jper; re(); });
   view.querySelectorAll('[data-jnight]').forEach((b) => b.onclick = () => { jState.night = b.dataset.jnight; jState.game = 'all'; re(); });
   view.querySelectorAll('[data-jtog]').forEach((b) => b.onclick = () => { jState[b.dataset.jtog] = !jState[b.dataset.jtog]; re(); });
-  for (const [id, k] of [['jGame', 'game'], ['jSort', 'sort'], ['jMin', 'min'], ['jBand', 'band'], ['jPos', 'pos']]) $('#' + id).onchange = (e) => { jState[k] = e.target.value; e.target.blur(); re(); };
+  const JK = { jGame: 'game', jSort: 'sort', jMin: 'min', jBand: 'band', jPos: 'pos' };
+  view.querySelectorAll('[data-jdd]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); jState.open = jState.open === b.dataset.jdd ? null : b.dataset.jdd; haptic('tick'); render(); });
+  view.querySelectorAll('[data-jddv]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); const [id, v] = b.dataset.jddv.split('|'); jState[JK[id]] = v; jState.open = null; re(); });
   const se = $('#jSearch'); let tmo; se.oninput = () => { clearTimeout(tmo); tmo = setTimeout(() => { jState.q = se.value.trim(); jState.max = 30; render(); const n = $('#jSearch'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
   $('#jMore')?.addEventListener('click', () => { jState.max += 30; render(); });
   view.querySelector('.night-scroll .active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
