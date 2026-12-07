@@ -1476,7 +1476,7 @@ function renderNbaJoueurs() {
   if (jState.q) list = list.filter((x) => qn(x.p.name).includes(qn(jState.q)));
   const sorters = { rate: (a, b) => rate(b.p) - rate(a.p) || (propRates(b.p).s || 0) - (propRates(a.p).s || 0) || b.p.p - a.p.p, value: (a, b) => valueGap(b.p) - valueGap(a.p), time: (a, b) => a.g.date.localeCompare(b.g.date) || rate(b.p) - rate(a.p), odds: (a, b) => b.p.odds - a.p.odds || rate(b.p) - rate(a.p) };
   list.sort(sorters[jState.sort] || sorters.rate);
-  const sel = (id, val, opts) => `<label class="nb-sel-wrap"><select id="${id}">${opts.map(([v, l]) => `<option value="${v}" ${String(val) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
+  const sel = (id, val, opts) => `<div class="nb-sel-wrap"><select id="${id}">${opts.map(([v, l]) => `<option value="${v}" ${String(val) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
   const statSeg = [['pts', 'Points'], ['reb', 'Rebonds'], ['ast', 'Passes'], ['tpm', '3 pts'], ['dd', 'Double']];
   view.innerHTML = `<div class="nb-jhead"><h2>Paris joueurs ${info('modele')}</h2><span class="small muted">${list.length} joueur${list.length > 1 ? 's' : ''}</span></div>
     <input id="jSearch" class="nb-search" type="search" placeholder="🔍 Chercher un joueur" value="${esc(jState.q)}">
@@ -1485,12 +1485,12 @@ function renderNbaJoueurs() {
     <div class="night-scroll">${nights.map((k) => `<button class="${k === jState.night ? 'active' : ''}" data-jnight="${k}"><b>${nightShort(k, curN)}</b><small>${all.filter((g) => nightKeyNba(g.date) === k).length} matchs</small></button>`).join('')}</div>
     <div class="nb-filters">
       ${sel('jGame', jState.game, [['all', 'Tous les matchs'], ...games.map((g) => [g.id, `${g.a.abbr} @ ${g.h.abbr} · ${fTime.format(new Date(g.date))}`])])}
-      ${sel('jSort', jState.sort, [['rate', '🔥 Meilleure réussite'], ['value', '💎 Meilleure valeur'], ['time', '🕐 Par heure'], ['odds', '💰 Plus grosse cote']])}
-      ${sel('jMin', jState.min, [['all', 'Toute réussite'], ['60', 'Réussite 60 %+'], ['70', 'Réussite 70 %+'], ['80', 'Réussite 80 %+']])}
+      ${sel('jSort', jState.sort, [['rate', 'Tri : 🔥 réussite'], ['value', 'Tri : 💎 valeur'], ['time', 'Tri : 🕐 heure'], ['odds', 'Tri : 💰 cote']])}
+      ${sel('jMin', jState.min, [['all', 'Toute réussite'], ['60', '60 % et +'], ['70', '70 % et +'], ['80', '80 % et +']])}
       ${sel('jBand', jState.band, Object.entries(J_BANDS).map(([k, v]) => [k, v[0]]))}
       ${sel('jPos', jState.pos, [['all', 'Tous les postes'], ['G', 'Meneurs'], ['F', 'Ailiers'], ['C', 'Pivots']])}
-      <button class="chip ${jState.value ? 'active' : ''}" data-jtog="value">💎 Valeur</button><button class="chip ${jState.abs ? 'active' : ''}" data-jtog="abs">🚑 Profite d’une absence</button>
     </div>
+    <div class="nb-togs"><button class="chip ${jState.value ? 'active' : ''}" data-jtog="value">💎 Valeur</button><button class="chip ${jState.abs ? 'active' : ''}" data-jtog="abs">🚑 Coéquipier absent</button></div>
     <p class="note nb-legend"><span class="nb-r hi"><b>70%+</b></span> <span class="nb-r md"><b>50-69%</b></span> <span class="nb-r lo"><b>-50%</b></span> part des matchs où la ligne est passée. Cases : 10 derniers matchs, le plus récent à droite. 💎 = passe bien plus souvent que ne le pense la cote. Cotes estimées (≈).</p>
     ${list.length ? list.slice(0, jState.max).map((x) => nbaPropRow(x.p, x.g, jState.per)).join('') + (list.length > jState.max ? `<button class="btn-sm ghost more-btn" id="jMore">Voir plus (${list.length - jState.max})</button>` : '') : '<div class="card empty">Aucun joueur pour ces filtres. Essaie « Toute réussite » ou une autre cote.</div>'}`;
   const re = () => { jState.max = 30; haptic('tick'); render(); };
