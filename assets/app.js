@@ -359,52 +359,71 @@ function comboPerfHtml() {
 }
 
 // ---------- onglet Matchs ----------
+// ---------- accueil foot (style « analyse ») ----------
+const confLevel = (p) => (p >= 0.78 ? ['Très élevée', 'vh'] : p >= 0.68 ? ['Élevée', 'hi'] : p >= 0.58 ? ['Moyenne', 'md'] : p >= 0.45 ? ['Faible', 'lo'] : ['Ne pas jouer', 'no']);
+const confTag = (p) => { const [l, c] = confLevel(p); return '<span class="fs-conf ' + c + '"><i></i>' + l + '</span>'; };
+const fsVerdict = (m, pk) => { if (!m.completed || m.hs == null || pk.type === 'Value') return ''; const w = gradePick(pk, m.hs, m.as); return w == null ? '' : w ? '<span class="fs-v ok">✅ Validée</span>' : '<span class="fs-v ko">❌ Manquée</span>'; };
+const fsScore = (m) => (m.state === 'pre' ? '<span class="fs-badge">' + fTime.format(new Date(m.date)) + '</span>' : '<span class="fs-badge ' + (m.state === 'in' ? 'live' : '') + '">' + m.hs + ' – ' + m.as + '</span>');
+// meilleur pari d'un match (un seul par match), parmi les pronos du site
+const bestPick = (m) => (m.state === 'pre' ? m.picks : m.graded || m.picks || []).filter((p) => p.type !== 'Value' && p.p < 0.97).sort((a, b) => b.p - a.p)[0] || null;
+const fsUi = { status: 'all', sort: 'comp', open: null };
+function fsSelectionCard(m) {
+  const pk = bestPick(m); if (!pk) return '';
+  return '<div class="card fs-sel" data-id="' + m.id + '"><div class="fs-sel-top"><span class="fs-comp">' + img(comp(m.slug).logo, 'logo', 'width:16px;height:16px') + esc(comp(m.slug).name) + '</span>' + fsScore(m) + '</div>'
+    + '<div class="fs-teams-line">' + img(m.h.logo, 'logo') + '<span>' + esc(m.h.short) + '</span><span class="muted">–</span>' + img(m.a.logo, 'logo') + '<span>' + esc(m.a.short) + '</span></div>'
+    + '<div class="fs-sel-mid"><div><b class="fs-pick">' + esc(pk.label) + '</b><small>' + esc(TYPE_NAMES[pk.type] || '') + (pk.odds ? ' · cote ' + odd(pk.odds) + (pk.est ? '≈' : '') : '') + '</small></div><b class="fs-big">' + pctN(pk.p) + '<span>%</span></b></div>'
+    + '<div class="fs-bar"><i style="width:' + Math.round(pk.p * 100) + '%"></i></div>'
+    + '<div class="fs-sel-foot">' + confTag(pk.p) + fsVerdict(m, pk) + (isPre(m) ? '<button class="add" data-add="' + esc(m.id + '|' + pk.type + '|' + pk.key) + '" aria-label="Ajouter à mon combiné">+</button>' : '') + '</div></div>';
+}
+function fsRow(m) {
+  const pk = bestPick(m);
+  const top = m.state === 'pre' ? fTime.format(new Date(m.date)) : m.state === 'in' ? '<span style="color:var(--live)">● ' + m.hs + ' – ' + m.as + ' · ' + esc(trDetail(m.detail) || 'En direct') + '</span>' : m.hs + ' – ' + m.as;
+  return '<div class="fs-row" data-id="' + m.id + '"><div class="fs-row-l"><div class="fs-row-t">' + top + '</div>'
+    + '<div class="fs-row-team">' + img(m.h.logo, 'logo') + '<span>' + esc(m.h.short) + '</span></div><div class="fs-row-team">' + img(m.a.logo, 'logo') + '<span>' + esc(m.a.short) + '</span></div></div>'
+    + (pk ? '<div class="fs-pill"><small>' + esc(pk.label) + '</small><b>' + pctN(pk.p) + ' %</b>' + (fsVerdict(m, pk) ? '<span class="fs-pill-v">' + (gradePick(pk, m.hs, m.as) ? '✅' : '❌') + '</span>' : '') + '</div>' : '<div class="fs-pill muted"><small>Pas encore de prono</small></div>')
+    + favBtn(m.id) + '</div>';
+}
 function renderMatchs() {
   const days = [...new Set(M.matches.map((m) => dayKey(m.date)))].sort();
   const t = todayKey();
   if (!state.day || !days.includes(state.day)) state.day = days.includes(t) ? t : days.find((d) => d > t) || days[days.length - 1];
-  const wd = (d) => (d === t ? "Auj." : d === addDays(t, 1) ? 'Dem.' : d === addDays(t, -1) ? 'Hier' : fWd.format(noon(d)).replace('.', ''));
-  const count = (d) => M.matches.filter((m) => dayKey(m.date) === d).length;
-  let list = M.matches.filter((m) => dayKey(m.date) === state.day);
-  if (state.q) list = M.matches.filter((m) => matchText(m).includes(state.q.toLowerCase()));
+  const di = days.indexOf(state.day);
+  const dayName = (d) => (d === t ? 'Aujourd’hui' : d === addDays(t, 1) ? 'Demain' : d === addDays(t, -1) ? 'Hier' : fWd.format(noon(d)).replace('.', '') + ' ' + noon(d).getUTCDate());
+  const dayMs = M.matches.filter((m) => dayKey(m.date) === state.day);
+  const comps = [...new Set(dayMs.map((m) => m.slug))];
+  if (state.comp !== 'all' && !comps.includes(state.comp)) state.comp = 'all';
+  // Sélection du jour : les 3 paris les plus sûrs du jour (un par match)
+  const sel = dayMs.filter((m) => bestPick(m)).sort((a, b) => bestPick(b).p - bestPick(a).p).slice(0, 3);
+  const strong = dayMs.filter((m) => (bestPick(m)?.p || 0) >= 0.78).length;
+  let list = dayMs.slice();
   if (state.comp !== 'all') list = list.filter((m) => m.slug === state.comp);
-  if (state.valueOnly) list = list.filter((m) => isPre(m) && solidPicks(m).length);
-  const live = M.matches.filter((m) => m.state === 'in');
-  const motd = matchOfDay();
-  const dayCombos = combos(M.matches.filter((m) => dayKey(m.date) === state.day));
-  const sup = surprises(M.matches);
-  const comps = [...new Set(M.matches.map((m) => m.slug))];
-  const mp = motd && mainPick(motd);
-
-  view.innerHTML = `
-    ${motd && !state.q ? `<div class="card hero" data-id="${motd.id}">
-      <div class="row-between" style="position:relative;z-index:1"><span class="eyebrow">★ Match du jour</span><span class="small" style="opacity:.9">${esc(comp(motd.slug).name)}</span></div>
-      <div class="hero-teams">
-        <div class="t"><span class="crest">${img(motd.h.logo, '')}</span>${esc(motd.h.short)}</div>
-        <div class="hero-mid">${bigScore(motd)}</div>
-        <div class="t"><span class="crest">${img(motd.a.logo, '')}</span>${esc(motd.a.short)}</div>
-      </div>
-      <div class="hero-foot"><span class="pick">${esc(mp.label)}${mp.odds ? ' · ' + odd(mp.odds) : ''}</span>${conf(mp.stars)}<div class="ring" style="--p:${pctN(mp.p)}"><span>${pctN(mp.p)}%</span></div></div>
-    </div>` : ''}
-    ${!state.q ? favsHtml() + dailyComboHtml() + solidPicksHtml(10) : ''}
-    ${live.length && !state.q ? `<h2><i class="dot-live"></i> En direct</h2><div class="mlist">${live.map(matchCard).join('')}</div>` : ''}
-    <div class="filters">
-      <div class="days">${days.map((d) => `<button class="day ${d === state.day && !state.q ? 'active' : ''}" data-day="${d}"><small>${wd(d)}</small><b>${noon(d).getUTCDate()}</b><span class="n">${count(d)} m.</span></button>`).join('')}</div>
-      <div class="searchbox"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="q" placeholder="Rechercher une équipe" value="${esc(state.q)}"></div>
-      <select id="comp"><option value="all">Toutes les compétitions</option>${comps.map((c) => `<option value="${c}" ${c === state.comp ? 'selected' : ''}>${esc(comp(c).name)}</option>`).join('')}</select>
-      <label class="toggle"><input type="checkbox" id="vOnly" ${state.valueOnly ? 'checked' : ''}> 🎯 Cote 1,20 – 1,80</label>
-    </div>
-    ${state.q ? `<p class="note">Résultats pour « ${esc(state.q)} » sur les ${days.length} jours affichés.</p>` : ''}
-    ${list.length ? groupByComp(list).map(([slug, ms]) => compHead(slug, ms.length) + `<div class="mlist">${ms.map(matchCard).join('')}</div>`).join('') : '<div class="card empty">Aucun match pour ce choix.</div>'}
-    ${!state.q && dayCombos.length ? `<h2>🎯 Combinés suggérés</h2><div class="grid2">${dayCombos.map(comboHtml).join('')}</div><p class="note">Cotes ≈ : estimées à partir des cotes 1N2.</p>` : ''}
-    ${!state.q && sup.length ? `<h2>💥 Surprises possibles</h2><p class="note">Outsiders à qui notre modèle donne nettement plus de chances que les bookmakers. Attention : sur les saisons passées, les bookmakers avaient le plus souvent raison. C'est une piste, pas un conseil.</p><div class="grid2">${sup.map(surpriseHtml).join('')}</div>` : ''}
-  `;
-  view.querySelectorAll('[data-day]').forEach((b) => b.onclick = () => { state.day = b.dataset.day; state.q = ''; render(); });
-  const dBar = view.querySelector('.days'), dAct = view.querySelector('.day.active');
-  if (dBar && dAct) dBar.scrollLeft = dAct.offsetLeft - dBar.offsetLeft - dBar.clientWidth / 2 + dAct.clientWidth / 2;
-  $('#q').oninput = debounce((e) => { state.q = e.target.value.trim(); render(); const q = $('#q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 300);
-  $('#comp').onchange = (e) => { state.comp = e.target.value; render(); };
-  $('#vOnly').onchange = (e) => { state.valueOnly = e.target.checked; render(); };
+  if (fsUi.status === 'pre') list = list.filter((m) => m.state === 'pre');
+  if (fsUi.status === 'in') list = list.filter((m) => m.state === 'in');
+  if (fsUi.status === 'post') list = list.filter((m) => m.state === 'post');
+  const byTime = (a, b) => a.date.localeCompare(b.date);
+  let prog = '';
+  if (!list.length) prog = '<div class="card empty">Aucun match pour ce choix.</div>';
+  else if (fsUi.sort === 'comp') prog = '<div class="card fs-prog">' + groupByComp(list.sort(byTime)).map(([slug, ms]) => '<div class="fs-group">' + img(comp(slug).logo, 'logo', 'width:18px;height:18px') + esc(comp(slug).name) + '</div>' + ms.map(fsRow).join('')).join('') + '</div>';
+  else prog = '<div class="card fs-prog">' + list.sort(fsUi.sort === 'late' ? (a, b) => byTime(b, a) : byTime).map((m) => '<div class="fs-group small-g">' + img(comp(m.slug).logo, 'logo', 'width:14px;height:14px') + esc(comp(m.slug).name) + '</div>' + fsRow(m)).join('') + '</div>';
+  const dd = (id, label, opts, cur) => '<div class="fs-dd"><button class="fs-dd-btn" data-dd="' + id + '">' + label + ' <span class="chev">▾</span></button>' + (fsUi.open === id ? '<div class="fs-dd-menu">' + opts.map(([k, l]) => '<button class="' + (k === cur ? 'active' : '') + '" data-ddv="' + id + '|' + k + '">' + l + '</button>').join('') + '</div>' : '') + '</div>';
+  const SORTS = [['comp', 'Par compétition'], ['early', 'Du plus tôt au plus tard'], ['late', 'Du plus tard au plus tôt']];
+  const COMP_OPTS = [['all', 'Toutes les compétitions'], ...comps.map((c) => [c, esc(comp(c).name)])];
+  view.innerHTML = '<div class="fs-hero"><h1>Matchs du <span>jour</span></h1><p>Les probabilités et les sélections à suivre, match par match.</p><button class="fs-cta" id="fsGoSel">Voir les 3 meilleures sélections</button></div>'
+    + '<div class="row-between fs-h2" id="fsSel"><div><h2>✦ Sélection du jour</h2><p class="note" style="margin:2px 0 0">Les 3 paris les plus sûrs du ' + (state.day === t ? 'jour' : dayName(state.day).toLowerCase()) + ', un par match.</p></div><button class="fs-ghost" id="fsGoProg">Voir les matchs</button></div>'
+    + (sel.length ? sel.map(fsSelectionCard).join('') : '<div class="card empty">Pas encore de prono pour ce jour.</div>')
+    + '<div class="fs-tiles"><div class="card"><b>' + dayMs.length + '</b><small>Matchs au programme</small></div><div class="card"><b>' + strong + '</b><small>Matchs à forte confiance</small></div><div class="card"><b>' + [...new Set(dayMs.map((m) => m.slug))].length + '</b><small>Compétitions</small></div></div>'
+    + favsHtml() + dailyComboHtml()
+    + '<div class="row-between fs-h2" id="fsProg"><div><h2>Programme des matchs</h2><p class="note" style="margin:2px 0 0">📅 ' + esc(fDay.format(noon(state.day))) + '</p></div>'
+    + '<div class="fs-daynav"><button data-dstep="-1" ' + (di <= 0 ? 'disabled' : '') + '>‹</button><span>' + dayName(state.day) + '</span><button data-dstep="1" ' + (di >= days.length - 1 ? 'disabled' : '') + '>›</button></div></div>'
+    + '<div class="segmented fs-status">' + [['all', 'Tous'], ['pre', 'À venir'], ['in', 'En cours'], ['post', 'Terminés']].map(([k, l]) => '<button class="' + (fsUi.status === k ? 'active' : '') + '" data-fsst="' + k + '">' + l + '</button>').join('') + '</div>'
+    + '<div class="fs-dds">' + dd('comp', '☰ ' + (state.comp === 'all' ? 'Toutes les compétitions' : esc(comp(state.comp).name)), COMP_OPTS, state.comp) + dd('sort', '🕐 ' + SORTS.find((x) => x[0] === fsUi.sort)[1], SORTS, fsUi.sort) + '</div>'
+    + prog;
+  view.querySelectorAll('[data-dstep]').forEach((b) => b.onclick = () => { const n = days[di + +b.dataset.dstep]; if (n) { state.day = n; fsUi.open = null; haptic('tick'); render(); } });
+  view.querySelectorAll('[data-fsst]').forEach((b) => b.onclick = () => { fsUi.status = b.dataset.fsst; haptic('tick'); render(); });
+  view.querySelectorAll('[data-dd]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); fsUi.open = fsUi.open === b.dataset.dd ? null : b.dataset.dd; render(); });
+  view.querySelectorAll('[data-ddv]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); const [id, v] = b.dataset.ddv.split('|'); if (id === 'comp') state.comp = v; else fsUi.sort = v; fsUi.open = null; haptic('tick'); render(); });
+  $('#fsGoSel').onclick = () => $('#fsSel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('#fsGoProg').onclick = () => $('#fsProg').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // ---------- onglet Semaine ----------
@@ -837,6 +856,7 @@ function openMatch(id) {
         <div>${({ direct: ficheLive, pronos: fichePronos, fiche: ficheStats, compos: ficheCompos, joueurs: fichePlayers })[sub](cur)}</div>
       </div>`;
     body.querySelectorAll('[data-sub]').forEach((b) => b.onclick = () => { sub = b.dataset.sub; modalDraw(); });
+    body.querySelectorAll('[data-fstab]').forEach((b) => b.onclick = () => { fsFicheTab = b.dataset.fstab; haptic('tick'); modalDraw(); });
     if (sub === 'compos') maybeFetchLineup(cur);
     if (sub === 'direct') fetchLive(cur);
   };
@@ -965,39 +985,32 @@ function ficheLive(m) {
 }
 
 const mkRow = (label, p, o, extra = '', color = '') => `<div class="mk-row"><div class="lab"><span>${label}${extra}</span><div class="meter"><i style="width:${(p || 0) * 100}%;${color ? `background:${color}` : ''}"></i></div></div><span class="pct">${pct(p)}</span><span class="odd">${o ? odd(o) : ''}</span></div>`;
+let fsFicheTab = 'res';
 function fichePronos(m) {
-  const p = m.pred, o = m.odds.x12, mv = oddsMove(m), g = p.goals, tg = p.teamGoals;
-  const arrow = (i) => { const x = mv?.[i]; if (!x || Math.abs(x.diff) < 0.03) return ''; return ` <span class="${x.diff < 0 ? 'down' : 'up'} small">${x.diff < 0 ? '↘' : '↗'} ${odd(x.from)}</span>`; };
-  const pickId = (x) => `${m.id}|${x.type === 'Value' ? (/^[ou]\d/.test(x.key) ? 'Buts' : '1N2') : x.type}|${x.key}`;
-  const addBtn = (id) => (m.state === 'pre' ? `<button class="add" data-add="${esc(id)}" aria-label="Ajouter à mon combiné" title="Ajouter à mon combiné">+</button>` : '');
-  const pickLine = (x) => `<div class="pick-card"><div><div class="k">${TYPE_NAMES[x.type]}</div><b>${esc(x.label)}</b>${x.edge ? ` <span class="tag value">+${Math.round(x.edge * 100)} %</span>` : ''}</div>
-    <div style="display:flex;align-items:center;gap:10px"><div style="text-align:right">${conf(x.stars)}<div class="small" style="margin-top:3px"><b>${pct(x.p)}</b>${x.odds ? ' · ' + odd(x.odds) + (x.est ? '≈' : '') : ''}</div>${verdictTag(verdict(m, x))}</div>${addBtn(pickId(x))}</div></div>`;
-  const legs = m.state === 'pre' ? allLegs(m, false, true) : [];
-  return `
-    ${m.why ? `<div class="card pad section why"><div class="eyebrow">💬 Pourquoi ce prono ${info('modele')}</div><p>${esc(m.why)}</p>
-      ${m.trends?.length ? `<div class="trends">${m.trends.map((t) => `<div class="trend ${t.kind}"><span>${TREND_ICON[t.kind] || '📊'}</span>${esc(t.text)}</div>`).join('')}</div>` : ''}</div>` : ''}
-    <div class="card pad section"><div class="eyebrow">Nos pronos ${info('confiance')}</div>${m.picks.map(pickLine).join('')}</div>
-    ${legs.length ? `<div class="card pad section"><div class="row-between"><div class="eyebrow">Ajouter à mon combiné</div><span class="small muted">Tous les paris du match</span></div>
-      <div class="leg-grid">${legs.map((l) => `<button class="leg-btn" data-add="${esc(l.id)}"><span>${esc(l.label)}</span><b>${odd(l.odds)}${l.est ? '≈' : ''}</b></button>`).join('')}</div></div>` : ''}
-    <div class="card pad section"><h3 style="margin-top:0">Résultat 1N2 ${info('1n2')}</h3>
-      <div class="mk">${mkRow(esc(m.h.short), p.p.h, o?.[0], arrow(0), 'var(--home)')}${mkRow('Match nul', p.p.d, o?.[1], arrow(1), 'var(--draw)')}${mkRow(esc(m.a.short), p.p.a, o?.[2], arrow(2), 'var(--away)')}</div>
-      ${p.market ? `<p class="note">Modèle seul : ${pct(p.model.h)} / ${pct(p.model.d)} / ${pct(p.model.a)} · Bookmakers : ${pct(p.market.h)} / ${pct(p.market.d)} / ${pct(p.market.a)}</p>${m.odds.src === 'Betclic' ? `<p class="note">Cotes affichées : <b>vraies cotes Betclic</b>, relevées ${m.odds.bcAt ? fDay.format(new Date(m.odds.bcAt)).toLowerCase() + ' à ' + fTime.format(new Date(m.odds.bcAt)) : 'ce matin'} (une fois par jour). Elles ont pu bouger depuis : vérifie sur Betclic avant de jouer.</p>` : `<p class="note">Cotes affichées : <b>estimation France</b> (≈ Betclic, Winamax…), calculées d'après ${esc(m.odds.rawSrc || 'Bet365')}${m.odds.b365 ? ` (Bet365 : ${m.odds.b365.map(odd).join(' / ')})` : ''}. Les books français reversent moins (≈ 91 % des mises contre ≈ 94 %), d'où des cotes un peu plus basses. Pour un calcul exact, mets ta cote Betclic dans Mon combiné.</p>`}` : '<p class="note">Pas encore de cotes : probabilités du modèle seul.</p>'}
-      <h3>Double chance ${info('dc')}</h3>
-      <div class="mk">${mkRow(`${esc(m.h.short)} ou nul`, p.dc['1N'])}${mkRow(`Nul ou ${esc(m.a.short)}`, p.dc['N2'])}</div>
-    </div>
-    <div class="card pad section"><h3 style="margin-top:0">Buts dans le match ${info('buts')}</h3>
-      <div class="mk"><div class="mk-row mk-head"><span>Ligne</span><span style="text-align:right">Plus</span><span style="text-align:right">Moins</span></div>
-      ${['0.5', '1.5', '2.5', '3.5', '4.5'].map((L) => `<div class="mk-row"><div class="lab"><span>${L.replace('.', ',')} buts</span><div class="meter"><i style="width:${g[L] * 100}%"></i></div></div><span class="pct">${pct(g[L])}</span><span class="odd" style="font-weight:700">${pct(1 - g[L])}</span></div>`).join('')}</div>
-      ${m.odds.ou ? `<p class="note">Cote France estimée : ligne ${String(m.odds.ou.line).replace('.', ',')} → plus ${odd(m.odds.ou.over)} / moins ${odd(m.odds.ou.under)}</p>` : ''}
-      <h3>Les deux équipes marquent ${info('btts')}</h3>
-      <div class="mk">${mkRow('Oui', p.btts)}${mkRow('Non', 1 - p.btts, null, '', 'var(--draw)')}</div>
-      <h3>Buts de chaque équipe</h3>
-      <div class="mk"><div class="mk-row mk-head"><span></span><span style="text-align:right">${esc(m.h.abbr || m.h.short)}</span><span style="text-align:right">${esc(m.a.abbr || m.a.short)}</span></div>
-      ${['0.5', '1.5', '2.5'].map((L) => `<div class="mk-row"><span>Plus de ${L.replace('.', ',')}</span><span class="pct">${pct(tg.h[L])}</span><span class="pct">${pct(tg.a[L])}</span></div>`).join('')}</div>
-      <h3>Nombre exact de buts</h3>
-      <div class="mk">${p.exact.map((x, i) => mkRow(i === 5 ? '5 buts ou plus' : `${i} but${i > 1 ? 's' : ''}`, x)).join('')}</div>
-      <p class="note">Buts attendus : ${esc(m.h.short)} ${String(p.xg[0]).replace('.', ',')} · ${esc(m.a.short)} ${String(p.xg[1]).replace('.', ',')} · Scores probables : ${p.scores.map((s) => `${s.s} (${pct(s.p)})`).join(', ')}</p>
-    </div>`;
+  const p = m.pred, g = p.goals, done = m.completed && m.hs != null;
+  const addBtn = (id) => (m.state === 'pre' ? '<button class="add" data-add="' + esc(id) + '" aria-label="Ajouter à mon combiné">+</button>' : '');
+  const legOdds = (type, key) => { const l = legFor(m, type, key, true); return l?.odds ? odd(l.odds) + (l.est ? '≈' : '') : ''; };
+  const ver = (type, key) => { if (!done) return ''; const w = gradePick({ type, key }, m.hs, m.as); return w == null ? '' : w ? '<span class="fs-v ok">✅ Validée</span>' : '<span class="fs-v ko">❌ Manquée</span>'; };
+  const row = (label, sub, prob, type, key) => '<div class="fs-mrow"><div><b>' + label + '</b><small>' + sub + (type && prob >= 0.15 ? ' · cote ' + legOdds(type, key) : '') + '</small>' + (type ? ver(type, key) : '') + '</div><div class="fs-mrow-r"><b class="fs-pct ' + confLevel(prob)[1] + '">' + pctN(prob) + ' %</b>' + confTag(prob) + '</div>' + (type && prob >= 0.15 ? addBtn(m.id + '|' + type + '|' + key) : '') + '</div>';
+  const mp = bestPick(m);
+  const tabs = [['res', 'Résultat'], ['ou', 'Over / Under'], ['btts', 'Les 2 équipes marquent'], ['but', 'Buteurs']];
+  let body = '';
+  if (fsFicheTab === 'res') body = row('Victoire ' + esc(m.h.short), '1', p.p.h, '1N2', 'h') + row('Match nul', 'N', p.p.d, '1N2', 'd') + row('Victoire ' + esc(m.a.short), '2', p.p.a, '1N2', 'a')
+    + row(esc(m.h.short) + ' ou nul', 'Double chance 1N', p.dc['1N'], 'DC', '1N') + row('Nul ou ' + esc(m.a.short), 'Double chance N2', p.dc['N2'], 'DC', 'N2');
+  else if (fsFicheTab === 'ou') body = ['0.5', '1.5', '2.5', '3.5'].map((L) => { const l = L.replace('.', ','); return row('Plus de ' + l + ' buts', '+' + l + ' buts', g[L], 'Buts', 'o' + L) + row('Moins de ' + l + ' buts', '−' + l + ' buts', 1 - g[L], 'Buts', 'u' + L); }).join('')
+    + '<p class="note">Buts attendus : ' + esc(m.h.short) + ' ' + String(p.xg[0]).replace('.', ',') + ' · ' + esc(m.a.short) + ' ' + String(p.xg[1]).replace('.', ',') + '. Scores probables : ' + p.scores.map((x) => x.s + ' (' + pct(x.p) + ')').join(', ') + '</p>';
+  else if (fsFicheTab === 'btts') body = row('Oui', 'Les deux équipes marquent', p.btts, 'BTTS', 'yes') + row('Non', 'Au moins une équipe ne marque pas', 1 - p.btts, null, null);
+  else {
+    const pl = [...m.players.h.map((x) => ({ ...x, t: m.h })), ...m.players.a.map((x) => ({ ...x, t: m.a }))].filter((x) => x.status !== 'absent').sort((a, b) => b.pg - a.pg).slice(0, 10);
+    body = pl.length ? pl.map((x) => '<div class="fs-mrow"><div><b>' + esc(x.name) + '</b><small>' + img(x.t.logo, 'logo', 'width:13px;height:13px;vertical-align:-2px') + ' ' + esc(x.t.short) + ' · ' + x.g + ' but' + (x.g > 1 ? 's' : '') + ' en ' + (x.m ?? '?') + ' matchs' + (x.o ? ' · cote ' + odd(x.o) : '') + '</small></div><div class="fs-mrow-r"><b class="fs-pct ' + confLevel(x.pg)[1] + '">' + pctN(x.pg) + ' %</b>' + confTag(x.pg) + '</div>' + addBtn(m.id + '|Scorer|' + x.id) + '</div>').join('') : '<div class="empty">Pas de données joueurs pour ce match.</div>';
+  }
+  const oddsNote = m.odds.src === 'Betclic' ? 'Cotes : <b>vraies cotes Betclic</b>, relevées ' + (m.odds.bcAt ? fDay.format(new Date(m.odds.bcAt)).toLowerCase() + ' à ' + fTime.format(new Date(m.odds.bcAt)) : 'ce matin') + '. Vérifie-les sur Betclic avant de jouer.' : 'Cotes ≈ : estimation France d’après ' + esc(m.odds.rawSrc || 'Bet365') + '.';
+  return '<div class="card pad section fs-pre"><h3 style="margin:0 0 4px">Confiance d’avant-match</h3><p class="note" style="margin:0 0 8px">Estimations enregistrées avant le coup d’envoi. Vérification au score à 90 minutes.</p>'
+    + (mp ? '<div class="fs-pre-pick"><b>' + esc(mp.label) + ' · ' + pctN(mp.p) + ' %</b>' + confTag(mp.p) + fsVerdict(m, mp) + '</div>' : '<span class="muted">Pas encore de prono.</span>') + '</div>'
+    + '<div class="card pad section"><div class="segmented fs-ftabs">' + tabs.map(([k, l]) => '<button class="' + (fsFicheTab === k ? 'active' : '') + '" data-fstab="' + k + '">' + l + '</button>').join('') + '</div>' + body
+    + '<p class="note">' + oddsNote + '</p></div>'
+    + (m.why ? '<div class="card pad section why"><div class="eyebrow">💬 Pourquoi ce prono ' + info('modele') + '</div><p>' + esc(m.why) + '</p>'
+      + (m.trends?.length ? '<div class="trends">' + m.trends.map((t) => '<div class="trend ' + t.kind + '"><span>' + (TREND_ICON[t.kind] || '📊') + '</span>' + esc(t.text) + '</div>').join('') + '</div>' : '') + '</div>' : '');
 }
 function formHtml(list) {
   if (!list?.length) return '<span class="muted small">Non disponible</span>';

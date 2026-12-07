@@ -637,6 +637,8 @@ async function main() {
         ...(hist || {}), id: e.id, slug: e.slug, date: e.date, h: e.h.short, a: e.a.short, hLogo: e.h.logo, aLogo: e.a.logo,
         picks: picks.map(({ type, key, label, p, odds: o, stars, est }) => ({ type, key, label, p, odds: o, stars, est })),
         snaps: hist?.snaps || [],
+        // probabilités d'avant-match, gardées pour l'affichage une fois le match commencé
+        pred: { p: pr.p, dc: pr.dc, goals: pr.goals, btts: pr.btts, xg: pr.xg, scores: pr.scores },
       };
       const last = hist.snaps[hist.snaps.length - 1];
       if (x12 && (!last || last.x12.join() !== x12.join())) hist.snaps.push({ t: new Date(NOW).toISOString(), x12 });
@@ -655,7 +657,8 @@ async function main() {
     return {
       id: e.id, slug: e.slug, date: e.date, state: e.state, completed: e.completed, detail: e.detail, neutral: e.neutral,
       h: e.h, a: e.a, hs: e.hs, as: e.as,
-      pred: pr, picks, odds: { ...odds, first, dk: sum.odds.dk || null, b365: sum.odds.b365 || null },
+      // match commencé ou fini : on montre les chiffres d'avant le coup d'envoi (pas ceux recalculés en direct)
+      pred: e.state !== 'pre' && hist?.pred ? { ...pr, ...hist.pred } : pr, picks: e.state !== 'pre' && hist?.picks ? hist.picks.map(({ win, ...x }) => x) : picks, odds: { ...odds, first, dk: sum.odds.dk || null, b365: sum.odds.b365 || null },
       form: { h: sum.form[e.h.id] || [], a: sum.form[e.a.id] || [] },
       stats: { h: sh || null, a: sa || null },
       h2h, lineup: { h: sum.lineup[e.h.id] || null, a: sum.lineup[e.a.id] || null },
