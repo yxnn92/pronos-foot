@@ -1227,7 +1227,7 @@ function nbaCard(g) {
 // ---------- paris NBA à cote 1,20 – 1,80 : vainqueurs et joueurs d'abord ----------
 function nbaLegs(g) {
   const legs = g.picks.filter((p) => p.type !== 'TOT').map((p) => ({ id: `nba|${g.id}|${p.type}|${p.key}`, kind: p.type, label: p.label, p: p.p, odds: p.odds, est: p.est }));
-  for (const pp of g.props) legs.push({ id: `nba|${g.id}|PROP|${pp.pid}:${pp.stat}:${pp.line}`, kind: 'PROP', label: pp.label, p: pp.p, odds: pp.odds, est: true, head: pp.head });
+  for (const pp of [...g.props, ...(g.soir || [])]) { const id = `nba|${g.id}|PROP|${pp.pid}:${pp.stat}:${pp.line}`; if (!legs.some((l) => l.id === id)) legs.push({ id, kind: 'PROP', label: pp.label, p: pp.p, odds: pp.odds, est: true, head: pp.head }); }
   return legs.map((l) => ({ ...l, g, match: `${g.a.abbr} @ ${g.h.abbr}`, date: g.date }));
 }
 function nbaSolidHtml(max = 10) {
@@ -1276,6 +1276,30 @@ function nbaBestBet(gs) {
   const legs = gs.filter((g) => g.state === 'pre').flatMap((g) => nbaLegs(g).filter((l) => l.odds >= 1.3 && !(l.kind === 'PROP' && g.props.find((x) => l.id.endsWith(x.pid + ':' + x.stat + ':' + x.line))?.injured)));
   return legs.sort((a, b) => b.p - a.p)[0] || null;
 }
+// 🎯 Pari joueur du soir : cote entre 1,70 et 1,80, le plus probable de la nuit, avec les raisons
+function nbaSoirHtml(gs) {
+  const c = gs.filter((g) => g.state === 'pre').flatMap((g) => (g.soir || []).map((x) => ({ ...x, g })));
+  if (!c.length) return '';
+  c.sort((a, b) => b.p - a.p || b.hits10 - a.hits10 || (b.h2h?.hits || 0) - (a.h2h?.hits || 0));
+  const x = c[0], g = x.g, me = g[x.team], L = String(x.line).replace('.', ',');
+  const what = { pts: 'points', reb: 'rebonds', ast: 'passes' }[x.stat] || '';
+  const n = (v) => (Math.round(v * 10) / 10).toString().replace('.', ',');
+  const why = [];
+  why.push('📈 Projection du modèle pour ce soir : <b>' + n(x.proj) + ' ' + what + '</b> (ligne ' + L + ')');
+  if (x.last10?.length) why.push('🔥 A passé ' + L + ' ' + what + ' <b>' + x.hits10 + ' fois sur ' + x.last10.length + '</b> lors de ses 10 derniers matchs (' + x.last10.slice(0, 5).join(' · ') + '… du plus récent)');
+  if (x.season != null) why.push('📊 Moyenne sur la saison : <b>' + n(x.season) + ' ' + what + '</b>');
+  if (x.h2h?.vals?.length) why.push('🆚 Contre ' + esc(x.opp) + ' : <b>' + x.h2h.hits + '/' + x.h2h.vals.length + '</b> au-dessus (' + x.h2h.vals.join(' · ') + ')');
+  if (x.oppF) { const d = Math.round((x.oppF - 1) * 100); if (Math.abs(d) > 3) why.push((d > 0 ? '🛡️ ' + esc(x.opp) + ' concède ' + d + ' % de ' + what + ' en plus que la moyenne' : '🛡️ ' + esc(x.opp) + ' concède ' + -d + ' % de ' + what + ' en moins (plus dur)')); }
+  why.push(x.home ? '🏠 Joue à domicile' : '✈️ Joue à l’extérieur');
+  if (x.mates?.length) why.push('🚑 Sans ' + esc(x.mates.join(' ni ')) + ' : plus de ballons pour lui');
+  const others = c.slice(1, 3).map((y) => '<div class="pr-row"><span class="pr-k">' + esc(y.name) + '</span><span>' + esc(y.short) + ' · <b>' + pctN(y.p) + ' %</b> · ' + odd(y.odds) + '≈ <button class="add" style="width:26px;height:26px" data-add="' + esc('nba|' + y.g.id + '|PROP|' + y.pid + ':' + y.stat + ':' + y.line) + '">+</button></span></div>').join('');
+  return '<div class="card best-bet"><div class="eyebrow">🎯 Pari joueur du soir · cote 1,70 – 1,80</div>'
+    + '<div class="bb-row" data-nba="' + g.id + '">' + img(x.head, 'pc-photo') + '<div style="min-width:0"><b>' + esc(x.label) + '</b><small>' + img(me.logo, 'logo', 'width:13px;height:13px;vertical-align:-2px') + ' ' + esc(g.a.abbr) + ' @ ' + esc(g.h.abbr) + ' · ' + fTime.format(new Date(g.date)) + '</small></div>'
+    + '<div class="pc-right"><b class="sure-p">' + pctN(x.p) + ' %</b><span class="solid-odd">' + odd(x.odds) + '≈</span><button class="add" data-add="' + esc('nba|' + g.id + '|PROP|' + x.pid + ':' + x.stat + ':' + x.line) + '">+</button></div></div>'
+    + '<div class="soir-why"><div class="pr-k" style="margin:8px 0 4px">Pourquoi ce pari</div>' + why.map((t) => '<div class="small">' + t + '</div>').join('') + '</div>'
+    + (others ? '<div class="pr-k" style="margin:10px 0 2px">Juste derrière</div>' + others : '')
+    + '<p class="note" style="margin:8px 0 0">Une cote de 1,70 – 1,80 correspond à environ une chance sur deux : c’est le plus probable à ce prix-là. Cote estimée (≈) : vérifie-la sur Betclic. Les paniers à 3 points sont écartés (ce sont ceux qui passent le moins).</p></div>';
+}
 function renderNbaMatchs() {
   const cur = nightKeyNba(Date.now());
   const detailed = new Set(NB.games.map((g) => nightKeyNba(g.date)));
@@ -1290,6 +1314,7 @@ function renderNbaMatchs() {
       <div class="bb-row" data-nba="${best.g.id}">${best.head ? img(best.head, 'pc-photo') : img((best.g.picks[0].key === 'h' ? best.g.h : best.g.a).logo, 'pc-photo')}<div style="min-width:0"><b>${esc(best.label)}</b><small>${esc(best.match)} · ${fTime.format(new Date(best.date))}</small></div>
       <div class="pc-right"><b class="sure-p">${pctN(best.p)} %</b><span class="solid-odd">${odd(best.odds)}${best.est ? '≈' : ''}</span><button class="add" data-add="${esc(best.id)}">+</button></div></div>
       <p class="note" style="margin:6px 0 0">Le pari le plus probable de la nuit à cote 1,30 ou plus, tous types confondus.</p></div>`;
+    html += nbaSoirHtml(gs);
     html += `<div class="day-head">🏀 ${esc(nightLabel(nbaNight))} <span class="small muted">${gs.length} matchs · heure de Paris${live ? ` · <span style="color:var(--live)">${live} en direct</span>` : ''}</span></div>`;
     const tops = new Map((NB.night || []).map((n) => [n.id, n.top]));
     html += '<div class="mlist">' + gs.map((g) => nbaCard(g) + (g.completed && tops.get(g.id) ? `<div class="top-line">⭐ ${esc(tops.get(g.id).name)} : ${tops.get(g.id).pts} pts, ${tops.get(g.id).reb} reb, ${tops.get(g.id).ast} pd</div>` : '')).join('') + '</div>';

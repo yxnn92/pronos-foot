@@ -613,3 +613,6 @@ tr.cut td { border-bottom: 2px dashed var(--line); }
 .fj-l10 i { font-style: normal; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 40px; border-radius: 6px; background: var(--chip, rgba(127,127,127,.12)); font-size: 11px; line-height: 1.1; color: var(--muted); }
 .fj-l10 i.ok { background: color-mix(in srgb, var(--win) 28%, transparent); color: inherit; }
 .fj-l10 i small { font-size: 8px; opacity: .7; margin-top: 2px; }
+
+/* NBA · pari joueur du soir */
+.soir-why .small { padding: 3px 0; line-height: 1.35; }

@@ -134,7 +134,7 @@ async function main() {
     const pOver = overProb(total, tLine, P.sigmaT);
 
     // paris joueurs : projection = 55 % forme (10 derniers) + 45 % saison, ajustée à la défense adverse et aux absents
-    const props = [], starters = {};
+    const props = [], starters = {}, soirC = []; // soirC : candidats « pari joueur du soir » (cote 1,70 – 1,80)
     for (const side of ['h', 'a']) {
       const tid = g[side].id, opp = side === 'h' ? g.a : g.h;
       const out = new Set((inj[tid] || []).filter((i) => i.status === 'Out' || i.status === 'Doubtful').map((i) => i.id));
@@ -170,6 +170,9 @@ async function main() {
             inBand.sort((x, y) => Math.abs(propOdds(x.p1) - target) - Math.abs(propOdds(y.p1) - target));
             if (inBand[0]) picked.add(inBand[0]);
           }
+          // pari du soir : la ligne dont la cote tombe entre 1,70 et 1,80 (la plus proche de 1,75)
+          const s75 = cands.filter((c) => { const o = propOdds(c.p1); return o >= 1.7 && o <= 1.8; }).sort((x, y) => Math.abs(propOdds(x.p1) - 1.75) - Math.abs(propOdds(y.p1) - 1.75))[0];
+          if (s75 && !injSt && stat !== 'tpm') soirC.push({ pid: p.id, name: p.name, head: p.head, team: side, stat, label: `${p.name} : plus de ${String(s75.line).replace('.', ',')} ${label}`, short: `Plus de ${String(s75.line).replace('.', ',')} ${label}`, line: s75.line, proj: r2(proj), p: r3(s75.p1), odds: propOdds(s75.p1), est: true, home: side === 'h', season: r2(p[stat]), ...extra(stat, s75.line) });
           for (const { line, p1 } of picked) {
             props.push({ pid: p.id, name: p.name, head: p.head, team: side, stat, label: `${p.name} : plus de ${String(line).replace('.', ',')} ${label}`, short: `Plus de ${String(line).replace('.', ',')} ${label}`, line, proj: r2(proj), p: r3(p1 * (injSt ? 0.85 : 1)), odds: propOdds(p1), est: true, injured: injSt, ...extra(stat, line) });
           }
@@ -240,7 +243,7 @@ async function main() {
       id: g.id, date: g.date, state: g.state, completed: g.completed, detail: g.detail, period: g.period, clock: g.clock,
       h: g.h, a: g.a, hs: g.hs, as: g.as, lines: g.lines, rec: g.rec, cup: g.cup, note: g.note, series: g.series, stype: g.stype,
       pred: { pH: r3(pH), pModel: r3(pModel), margin: r2(margin), total: r2(total), tLine, pOver: r3(pOver), src, elo: pr.elo, rest: pr.rest, espn: s.espn || null },
-      odds: s.odds || null, oddsFr: { ml: mlFr, total: totFr, betclic: !!bc?.h2h }, picks, why: whyTxt,
+      odds: s.odds || null, oddsFr: { ml: mlFr, total: totFr, betclic: !!bc?.h2h }, soir: soirC.sort((x, y) => y.p - x.p || y.hits10 - x.hits10).slice(0, 4), picks, why: whyTxt,
       injuries: { h: (inj[g.h.id] || []).map((i) => ({ ...i, ppg: r2(players.get(i.id)?.pts || 0) })), a: (inj[g.a.id] || []).map((i) => ({ ...i, ppg: r2(players.get(i.id)?.pts || 0) })) },
       form: { h: st.recent.get(g.h.id) || [], a: st.recent.get(g.a.id) || [] },
       h2h: games.filter((x) => x.completed && x.season === season && x.id !== g.id && ((x.h.id === g.h.id && x.a.id === g.a.id) || (x.h.id === g.a.id && x.a.id === g.h.id))).map((x) => ({ d: x.date, h: x.h.abbr, a: x.a.abbr, hs: x.hs, as: x.as })),
