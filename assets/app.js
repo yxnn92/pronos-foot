@@ -1281,24 +1281,28 @@ function nbaSoirHtml(gs) {
   const c = gs.filter((g) => g.state === 'pre').flatMap((g) => (g.soir || []).map((x) => ({ ...x, g })));
   if (!c.length) return '';
   c.sort((a, b) => b.p - a.p || b.hits10 - a.hits10 || (b.h2h?.hits || 0) - (a.h2h?.hits || 0));
-  const x = c[0], g = x.g, me = g[x.team], L = String(x.line).replace('.', ',');
-  const what = { pts: 'points', reb: 'rebonds', ast: 'passes' }[x.stat] || '';
+  // les 2 meilleurs, avec 2 joueurs différents
+  const two = []; for (const x of c) { if (!two.some((y) => y.pid === x.pid)) two.push(x); if (two.length === 2) break; }
   const n = (v) => (Math.round(v * 10) / 10).toString().replace('.', ',');
-  const why = [];
-  why.push('📈 Projection du modèle pour ce soir : <b>' + n(x.proj) + ' ' + what + '</b> (ligne ' + L + ')');
-  if (x.last10?.length) why.push('🔥 A passé ' + L + ' ' + what + ' <b>' + x.hits10 + ' fois sur ' + x.last10.length + '</b> lors de ses 10 derniers matchs (' + x.last10.slice(0, 5).join(' · ') + '… du plus récent)');
-  if (x.season != null) why.push('📊 Moyenne sur la saison : <b>' + n(x.season) + ' ' + what + '</b>');
-  if (x.h2h?.vals?.length) why.push('🆚 Contre ' + esc(x.opp) + ' : <b>' + x.h2h.hits + '/' + x.h2h.vals.length + '</b> au-dessus (' + x.h2h.vals.join(' · ') + ')');
-  if (x.oppF) { const d = Math.round((x.oppF - 1) * 100); if (Math.abs(d) > 3) why.push((d > 0 ? '🛡️ ' + esc(x.opp) + ' concède ' + d + ' % de ' + what + ' en plus que la moyenne' : '🛡️ ' + esc(x.opp) + ' concède ' + -d + ' % de ' + what + ' en moins (plus dur)')); }
-  why.push(x.home ? '🏠 Joue à domicile' : '✈️ Joue à l’extérieur');
-  if (x.mates?.length) why.push('🚑 Sans ' + esc(x.mates.join(' ni ')) + ' : plus de ballons pour lui');
-  const others = c.slice(1, 3).map((y) => '<div class="pr-row"><span class="pr-k">' + esc(y.name) + '</span><span>' + esc(y.short) + ' · <b>' + pctN(y.p) + ' %</b> · ' + odd(y.odds) + '≈ <button class="add" style="width:26px;height:26px" data-add="' + esc('nba|' + y.g.id + '|PROP|' + y.pid + ':' + y.stat + ':' + y.line) + '">+</button></span></div>').join('');
-  return '<div class="card best-bet"><div class="eyebrow">🎯 Pari joueur du soir · cote 1,70 – 1,80</div>'
-    + '<div class="bb-row" data-nba="' + g.id + '">' + img(x.head, 'pc-photo') + '<div style="min-width:0"><b>' + esc(x.label) + '</b><small>' + img(me.logo, 'logo', 'width:13px;height:13px;vertical-align:-2px') + ' ' + esc(g.a.abbr) + ' @ ' + esc(g.h.abbr) + ' · ' + fTime.format(new Date(g.date)) + '</small></div>'
-    + '<div class="pc-right"><b class="sure-p">' + pctN(x.p) + ' %</b><span class="solid-odd">' + odd(x.odds) + '≈</span><button class="add" data-add="' + esc('nba|' + g.id + '|PROP|' + x.pid + ':' + x.stat + ':' + x.line) + '">+</button></div></div>'
-    + '<div class="soir-why"><div class="pr-k" style="margin:8px 0 4px">Pourquoi ce pari</div>' + why.map((t) => '<div class="small">' + t + '</div>').join('') + '</div>'
-    + (others ? '<div class="pr-k" style="margin:10px 0 2px">Juste derrière</div>' + others : '')
-    + '<p class="note" style="margin:8px 0 0">Une cote de 1,70 – 1,80 correspond à environ une chance sur deux : c’est le plus probable à ce prix-là. Cote estimée (≈) : vérifie-la sur Betclic. Les paniers à 3 points sont écartés (ce sont ceux qui passent le moins).</p></div>';
+  const one = (x, i) => {
+    const g = x.g, me = g[x.team], L = String(x.line).replace('.', ',');
+    const what = { pts: 'points', reb: 'rebonds', ast: 'passes' }[x.stat] || '';
+    const why = [];
+    why.push('📈 Projection du modèle pour ce soir : <b>' + n(x.proj) + ' ' + what + '</b> (ligne ' + L + ')');
+    if (x.last10?.length) why.push('🔥 A passé ' + L + ' ' + what + ' <b>' + x.hits10 + ' fois sur ' + x.last10.length + '</b> lors de ses 10 derniers matchs (' + x.last10.slice(0, 5).join(' · ') + '… du plus récent)');
+    if (x.season != null) why.push('📊 Moyenne sur la saison : <b>' + n(x.season) + ' ' + what + '</b>');
+    if (x.h2h?.vals?.length) why.push('🆚 Contre ' + esc(x.opp) + ' : <b>' + x.h2h.hits + '/' + x.h2h.vals.length + '</b> au-dessus (' + x.h2h.vals.join(' · ') + ')');
+    if (x.oppF) { const d = Math.round((x.oppF - 1) * 100); if (Math.abs(d) > 3) why.push(d > 0 ? '🛡️ ' + esc(x.opp) + ' concède ' + d + ' % de ' + what + ' en plus que la moyenne' : '🛡️ ' + esc(x.opp) + ' concède ' + -d + ' % de ' + what + ' en moins (plus dur)'); }
+    why.push(x.home ? '🏠 Joue à domicile' : '✈️ Joue à l’extérieur');
+    if (x.mates?.length) why.push('🚑 Sans ' + esc(x.mates.join(' ni ')) + ' : plus de ballons pour lui');
+    return '<div class="soir-pick"' + (i ? ' style="border-top:1px solid var(--line, rgba(127,127,127,.2));margin-top:10px;padding-top:10px"' : '') + '><div class="pr-k">Choix ' + (i + 1) + '</div>'
+      + '<div class="bb-row" data-nba="' + g.id + '">' + img(x.head, 'pc-photo') + '<div style="min-width:0"><b>' + esc(x.label) + '</b><small>' + img(me.logo, 'logo', 'width:13px;height:13px;vertical-align:-2px') + ' ' + esc(g.a.abbr) + ' @ ' + esc(g.h.abbr) + ' · ' + fTime.format(new Date(g.date)) + '</small></div>'
+      + '<div class="pc-right"><b class="sure-p">' + pctN(x.p) + ' %</b><span class="solid-odd">' + odd(x.odds) + '≈</span><button class="add" data-add="' + esc('nba|' + g.id + '|PROP|' + x.pid + ':' + x.stat + ':' + x.line) + '">+</button></div></div>'
+      + '<div class="soir-why"><div class="pr-k" style="margin:8px 0 4px">Pourquoi ce pari</div>' + why.map((t) => '<div class="small">' + t + '</div>').join('') + '</div></div>';
+  };
+  return '<div class="card best-bet"><div class="eyebrow">🎯 Paris joueurs du soir · cote 1,70 – 1,80</div>'
+    + two.map(one).join('')
+    + '<p class="note" style="margin:10px 0 0">Les 2 paris joueurs les plus probables de la nuit à ce prix, à toi de choisir. Une cote de 1,70 – 1,80 correspond à environ une chance sur deux. Cote estimée (≈) : vérifie-la sur Betclic. Paniers à 3 points écartés (ce sont ceux qui passent le moins).</p></div>';
 }
 function renderNbaMatchs() {
   const cur = nightKeyNba(Date.now());
