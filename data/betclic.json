@@ -1,7 +1,7 @@
 {
- "fetchedAt": "2026-12-08T09:16:07.403Z",
- "remaining": 459,
- "used": 5,
+ "fetchedAt": "2026-12-09T06:02:45.886Z",
+ "remaining": 451,
+ "used": 8,
  "events": [
   {
    "slug": "eng.1",
@@ -139,11 +139,11 @@
    "date": "2026-12-11T20:00:00Z",
    "home": "Elche CF",
    "away": "Sevilla",
-   "at": "2026-12-08T09:13:54Z",
+   "at": "2026-12-09T06:00:50Z",
    "h2h": [
+    3.42,
     3.33,
-    3.3,
-    2
+    1.98
    ]
   },
   {
@@ -152,11 +152,11 @@
    "date": "2026-12-12T13:00:00Z",
    "home": "Levante",
    "away": "Alavés",
-   "at": "2026-12-08T09:13:54Z",
+   "at": "2026-12-09T06:00:50Z",
    "h2h": [
-    2.42,
-    3.25,
-    2.65
+    2.58,
+    3.23,
+    2.48
    ]
   },
   {
@@ -165,11 +165,11 @@
    "date": "2026-12-12T15:15:00Z",
    "home": "Villarreal",
    "away": "Rayo Vallecano",
-   "at": "2026-12-08T09:13:54Z",
+   "at": "2026-12-09T06:00:50Z",
    "h2h": [
-    1.58,
-    4.05,
-    4.6
+    1.59,
+    4,
+    4.5
    ]
   },
   {
@@ -178,9 +178,9 @@
    "date": "2026-12-12T17:30:00Z",
    "home": "Málaga",
    "away": "Barcelona",
-   "at": "2026-12-08T09:13:54Z",
+   "at": "2026-12-09T06:00:50Z",
    "h2h": [
-    12.5,
+    12.75,
     8,
     1.12
    ]
@@ -191,7 +191,7 @@
    "date": "2026-12-12T20:00:00Z",
    "home": "Real Betis",
    "away": "Real Racing Club de Santander",
-   "at": "2026-12-08T09:13:54Z",
+   "at": "2026-12-09T06:00:50Z",
    "h2h": [
     1.34,
     5.25,
@@ -204,11 +204,11 @@
    "date": "2026-12-13T13:00:00Z",
    "home": "Atlético Madrid",
    "away": "Valencia",
-   "at": "2026-12-08T09:13:54Z",
+   "at": "2026-12-09T06:00:50Z",
    "h2h": [
-    1.28,
-    5,
-    8.25
+    1.27,
+    5.1,
+    8.5
    ]
   },
   {
@@ -217,7 +217,7 @@
    "date": "2026-12-13T15:15:00Z",
    "home": "Deportivo La Coruña",
    "away": "Athletic Bilbao",
-   "at": "2026-12-08T09:13:54Z",
+   "at": "2026-12-09T06:00:50Z",
    "h2h": [
     3.05,
     3.3,
@@ -230,7 +230,7 @@
    "date": "2026-12-13T17:30:00Z",
    "home": "Real Sociedad",
    "away": "Getafe",
-   "at": "2026-12-08T09:13:54Z",
+   "at": "2026-12-09T06:00:50Z",
    "h2h": [
     1.52,
     4,
@@ -243,11 +243,11 @@
    "date": "2026-12-13T20:00:00Z",
    "home": "Real Madrid",
    "away": "CA Osasuna",
-   "at": "2026-12-08T09:13:54Z",
+   "at": "2026-12-09T06:00:50Z",
    "h2h": [
     1.12,
-    7.75,
-    13.25
+    7.5,
+    13
    ]
   },
   {
@@ -256,11 +256,11 @@
    "date": "2026-12-14T20:00:00Z",
    "home": "Espanyol",
    "away": "Celta Vigo",
-   "at": "2026-12-08T09:13:54Z",
+   "at": "2026-12-09T06:00:50Z",
    "h2h": [
     2.42,
     3.12,
-    2.73
+    2.75
    ]
   },
   {
@@ -839,7 +839,7 @@
    "date": "2026-12-19T13:00:00Z",
    "home": "Sevilla",
    "away": "Real Racing Club de Santander",
-   "at": "2026-12-08T09:13:54Z",
+   "at": "2026-12-09T06:00:50Z",
    "h2h": [
     1.43,
     4.15,
@@ -852,11 +852,11 @@
    "date": "2026-12-19T15:15:00Z",
    "home": "Valencia",
    "away": "Espanyol",
-   "at": "2026-12-08T09:13:54Z",
+   "at": "2026-12-09T06:00:50Z",
    "h2h": [
     2.03,
-    3.12,
-    3.07
+    3.1,
+    3.08
    ]
   },
   {
@@ -865,10 +865,10 @@
    "date": "2026-12-19T17:30:00Z",
    "home": "CA Osasuna",
    "away": "Villarreal",
-   "at": "2026-12-08T09:13:54Z",
+   "at": "2026-12-09T06:00:50Z",
    "h2h": [
-    2.63,
-    3.3,
+    2.65,
+    3.28,
     2.18
    ]
   },
@@ -878,11 +878,11 @@
    "date": "2026-12-19T20:00:00Z",
    "home": "Barcelona",
    "away": "Real Sociedad",
-   "at": "2026-12-08T09:13:54Z",
+   "at": "2026-12-09T06:00:50Z",
    "h2h": [
-    1.08,
+    1.09,
     7.5,
-    11.75
+    11.5
    ]
   },
   {
@@ -891,7 +891,7 @@
    "date": "2026-12-20T13:00:00Z",
    "home": "Rayo Vallecano",
    "away": "Málaga",
-   "at": "2026-12-08T09:13:54Z",
+   "at": "2026-12-09T06:00:50Z",
    "h2h": [
     1.53,
     3.73,
@@ -904,10 +904,10 @@
    "date": "2026-12-20T15:15:00Z",
    "home": "Celta Vigo",
    "away": "Atlético Madrid",
-   "at": "2026-12-08T09:13:54Z",
+   "at": "2026-12-09T06:00:50Z",
    "h2h": [
     3.65,
-    3.3,
+    3.27,
     1.78
    ]
   },
@@ -917,11 +917,11 @@
    "date": "2026-12-20T17:30:00Z",
    "home": "Alavés",
    "away": "Elche CF",
-   "at": "2026-12-08T09:13:54Z",
+   "at": "2026-12-09T06:00:50Z",
    "h2h": [
     1.66,
-    3.42,
-    4.05
+    3.43,
+    4.1
    ]
   },
   {
@@ -930,7 +930,7 @@
    "date": "2026-12-20T17:30:00Z",
    "home": "Getafe",
    "away": "Levante",
-   "at": "2026-12-08T09:13:54Z",
+   "at": "2026-12-09T06:00:50Z",
    "h2h": [
     2.13,
     3.05,
@@ -943,7 +943,7 @@
    "date": "2026-12-20T20:00:00Z",
    "home": "Deportivo La Coruña",
    "away": "Real Madrid",
-   "at": "2026-12-08T09:13:54Z",
+   "at": "2026-12-09T06:00:50Z",
    "h2h": [
     6.5,
     5.1,
@@ -956,128 +956,11 @@
    "date": "2026-12-21T20:00:00Z",
    "home": "Athletic Bilbao",
    "away": "Real Betis",
-   "at": "2026-12-08T09:13:54Z",
+   "at": "2026-12-09T06:00:50Z",
    "h2h": [
-    1.89,
-    3.38,
-    3.18
-   ]
-  },
-  {
-   "slug": "uefa.champions",
-   "id": "85c1782488b30523109ebc391efbd6b0",
-   "date": "2026-12-08T17:45:00Z",
-   "home": "Viking FK",
-   "away": "Feyenoord",
-   "at": "2026-12-08T09:13:57Z",
-   "h2h": [
-    2.15,
-    4.1,
-    3.03
-   ]
-  },
-  {
-   "slug": "uefa.champions",
-   "id": "0e4ac9baa85b97d437b08b2f6a66e633",
-   "date": "2026-12-08T17:45:00Z",
-   "home": "Villarreal",
-   "away": "Sabah FK",
-   "at": "2026-12-08T09:13:57Z",
-   "h2h": [
-    1.16,
-    8.75,
-    15
-   ]
-  },
-  {
-   "slug": "uefa.champions",
-   "id": "9aeb221243f84003c1857479e76c7c09",
-   "date": "2026-12-08T20:00:00Z",
-   "home": "AEK Athens",
-   "away": "Galatasaray",
-   "at": "2026-12-08T09:13:57Z",
-   "h2h": [
-    2.5,
-    3.5,
-    2.82
-   ]
-  },
-  {
-   "slug": "uefa.champions",
-   "id": "c9c3058395e023c35505d79c505f7c23",
-   "date": "2026-12-08T20:00:00Z",
-   "home": "AS Roma",
-   "away": "Sporting Lisbon",
-   "at": "2026-12-08T09:13:57Z",
-   "h2h": [
-    1.53,
-    4.7,
-    5.75
-   ]
-  },
-  {
-   "slug": "uefa.champions",
-   "id": "c37eddcccf96c6e365db48d92361243e",
-   "date": "2026-12-08T20:00:00Z",
-   "home": "Aston Villa",
-   "away": "Paris Saint Germain",
-   "at": "2026-12-08T09:13:57Z",
-   "h2h": [
-    3.45,
-    3.98,
-    2
-   ]
-  },
-  {
-   "slug": "uefa.champions",
-   "id": "2f13c5da1a2d2a94e4ceb59feca66992",
-   "date": "2026-12-08T20:00:00Z",
-   "home": "Barcelona",
-   "away": "Manchester City",
-   "at": "2026-12-08T09:13:57Z",
-   "h2h": [
-    1.95,
-    4.4,
-    3.32
-   ]
-  },
-  {
-   "slug": "uefa.champions",
-   "id": "87632464088d5ba058a6778feb2dc1a7",
-   "date": "2026-12-08T20:00:00Z",
-   "home": "Bayern Munich",
-   "away": "Slavia Praha",
-   "at": "2026-12-08T09:13:57Z",
-   "h2h": [
-    1.18,
-    8.5,
-    13.5
-   ]
-  },
-  {
-   "slug": "uefa.champions",
-   "id": "be2b45def43d95fa2344420b4290e22c",
-   "date": "2026-12-08T20:00:00Z",
-   "home": "Napoli",
-   "away": "Club Brugge",
-   "at": "2026-12-08T09:13:57Z",
-   "h2h": [
-    1.79,
-    4.3,
-    4
-   ]
-  },
-  {
-   "slug": "uefa.champions",
-   "id": "afc6d69dfe736e86d3cab235f91c2c27",
-   "date": "2026-12-08T20:00:00Z",
-   "home": "Manchester United",
-   "away": "RB Leipzig",
-   "at": "2026-12-08T09:13:57Z",
-   "h2h": [
-    1.96,
-    4.25,
-    3.4
+    1.9,
+    3.35,
+    3.17
    ]
   },
   {
@@ -1086,11 +969,11 @@
    "date": "2026-12-09T17:45:00Z",
    "home": "Real Betis",
    "away": "Como",
-   "at": "2026-12-08T09:13:57Z",
+   "at": "2026-12-09T06:01:06Z",
    "h2h": [
-    2.57,
-    3.75,
-    2.37
+    2.53,
+    4,
+    2.42
    ]
   },
   {
@@ -1099,11 +982,11 @@
    "date": "2026-12-09T17:45:00Z",
    "home": "ŠK Slovan Bratislava",
    "away": "Shakhtar Donetsk",
-   "at": "2026-12-08T09:13:57Z",
+   "at": "2026-12-09T06:01:06Z",
    "h2h": [
-    4.95,
-    4.25,
-    1.56
+    5,
+    3.95,
+    1.7
    ]
   },
   {
@@ -1112,11 +995,11 @@
    "date": "2026-12-09T20:00:00Z",
    "home": "Arsenal",
    "away": "Real Madrid",
-   "at": "2026-12-08T09:13:57Z",
+   "at": "2026-12-09T06:01:06Z",
    "h2h": [
-    2.1,
-    4.15,
-    2.77
+    2.28,
+    3.93,
+    2.73
    ]
   },
   {
@@ -1125,11 +1008,11 @@
    "date": "2026-12-09T20:00:00Z",
    "home": "PSV Eindhoven",
    "away": "Atlético Madrid",
-   "at": "2026-12-08T09:13:57Z",
+   "at": "2026-12-09T06:01:06Z",
    "h2h": [
-    3.27,
-    3.95,
-    1.92
+    3.78,
+    4.15,
+    1.87
    ]
   },
   {
@@ -1138,11 +1021,11 @@
    "date": "2026-12-09T20:00:00Z",
    "home": "RC Lens",
    "away": "Bodø/Glimt",
-   "at": "2026-12-08T09:13:57Z",
+   "at": "2026-12-09T06:01:06Z",
    "h2h": [
-    2.15,
-    3.95,
-    2.77
+    2.35,
+    3.9,
+    2.7
    ]
   },
   {
@@ -1151,11 +1034,11 @@
    "date": "2026-12-09T20:00:00Z",
    "home": "Borussia Dortmund",
    "away": "Inter Milan",
-   "at": "2026-12-08T09:13:57Z",
+   "at": "2026-12-09T06:01:06Z",
    "h2h": [
-    2.4,
-    3.73,
-    2.53
+    2.5,
+    3.88,
+    2.62
    ]
   },
   {
@@ -1164,11 +1047,11 @@
    "date": "2026-12-09T20:00:00Z",
    "home": "LASK",
    "away": "Fenerbahce",
-   "at": "2026-12-08T09:13:57Z",
+   "at": "2026-12-09T06:01:06Z",
    "h2h": [
-    2.83,
-    3.73,
-    2.18
+    2.88,
+    3.8,
+    2.3
    ]
   },
   {
@@ -1177,11 +1060,11 @@
    "date": "2026-12-09T20:00:00Z",
    "home": "VfB Stuttgart",
    "away": "Lille",
-   "at": "2026-12-08T09:13:57Z",
+   "at": "2026-12-09T06:01:06Z",
    "h2h": [
-    1.71,
-    4.15,
-    3.93
+    1.85,
+    4,
+    3.75
    ]
   },
   {
@@ -1190,11 +1073,479 @@
    "date": "2026-12-09T20:00:00Z",
    "home": "Liverpool",
    "away": "Porto",
-   "at": "2026-12-08T09:13:57Z",
+   "at": "2026-12-09T06:01:06Z",
    "h2h": [
-    1.4,
+    1.45,
+    5,
+    6.5
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "3c293caf5f59afaaa0c7c75137297798",
+   "date": "2026-12-10T15:30:00Z",
+   "home": "FC Kairat",
+   "away": "Universitatea Craiova",
+   "at": "2026-12-09T06:01:50Z",
+   "h2h": [
+    2.97,
+    3.2,
+    2.32
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "23d7ab98be2847a627ca6657665ce228",
+   "date": "2026-12-10T17:45:00Z",
+   "home": "Riga FC",
+   "away": "Atalanta BC",
+   "at": "2026-12-09T06:01:50Z",
+   "h2h": [
+    4.85,
+    4.25,
+    1.57
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "4458dae1c0484d55d68e30a7c4a3ab2e",
+   "date": "2026-12-10T17:45:00Z",
+   "home": "FC Copenhagen",
+   "away": "FC Lugano",
+   "at": "2026-12-09T06:01:50Z",
+   "h2h": [
+    1.78,
+    3.78,
+    3.95
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "9ed3808ef7c272c73b32dd262d26ce22",
+   "date": "2026-12-10T17:45:00Z",
+   "home": "FC Iberia 1999",
+   "away": "Red Star Belgrade",
+   "at": "2026-12-09T06:01:50Z",
+   "h2h": [
+    5.9,
+    4.45,
+    1.46
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "d7f2662c36686eba478012abd04ebb5d",
+   "date": "2026-12-10T17:45:00Z",
+   "home": "Lincoln Red Imps FC",
+   "away": "FC Midtjylland",
+   "at": "2026-12-09T06:01:50Z",
+   "h2h": [
+    8,
+    5.4,
+    1.3
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "161d35ff6d6df7a6b38137769b10291a",
+   "date": "2026-12-10T17:45:00Z",
+   "home": "Trabzonspor",
+   "away": "FK Jablonec",
+   "at": "2026-12-09T06:01:50Z",
+   "h2h": [
+    1.38,
     4.95,
+    6
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "e318db33dadbd04eb494dc55eb3b9765",
+   "date": "2026-12-10T17:45:00Z",
+   "home": "Getafe",
+   "away": "Inter Club d'Escaldes",
+   "at": "2026-12-09T06:01:50Z",
+   "h2h": [
+    1.16,
+    6.9,
+    14.25
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "5b40390c4ab04aac6ef0c8d56c7ea3e8",
+   "date": "2026-12-10T17:45:00Z",
+   "home": "KuPS Kuopio",
+   "away": "PFC CSKA Sofia",
+   "at": "2026-12-09T06:01:50Z",
+   "h2h": [
+    4.1,
+    3.65,
+    1.78
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "ff290d105ac20027e8c132d11dda88b3",
+   "date": "2026-12-10T17:45:00Z",
+   "home": "SC Freiburg",
+   "away": "Panathinaikos FC",
+   "at": "2026-12-09T06:01:50Z",
+   "h2h": [
+    1.72,
+    3.78,
+    4.25
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "b7d81ec1a9b52d428c59941a59e294de",
+   "date": "2026-12-10T17:45:00Z",
+   "home": "SK Brann",
+   "away": "SC Braga",
+   "at": "2026-12-09T06:01:50Z",
+   "h2h": [
+    3.93,
+    3.75,
+    1.79
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "53c0f3973337086defe6726f48f1cd98",
+   "date": "2026-12-10T20:00:00Z",
+   "home": "AGF Aarhus",
+   "away": "FC Twente Enschede",
+   "at": "2026-12-09T06:01:50Z",
+   "h2h": [
+    3.5,
+    3.6,
+    1.94
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "4251855bfa310239e70cc7bfd980448e",
+   "date": "2026-12-10T20:00:00Z",
+   "home": "Brighton and Hove Albion",
+   "away": "AS Monaco",
+   "at": "2026-12-09T06:01:50Z",
+   "h2h": [
+    1.45,
+    4.6,
+    5.9
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "a2614561a38a29c8859dcae8f942833f",
+   "date": "2026-12-10T20:00:00Z",
+   "home": "Sint Truiden",
+   "away": "Ajax",
+   "at": "2026-12-09T06:01:50Z",
+   "h2h": [
+    3.3,
+    3.65,
+    2
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "916533f9980236a56456f6d2c6fe7b83",
+   "date": "2026-12-10T20:00:00Z",
+   "home": "Hajduk Split",
+   "away": "FC Nordsjaelland",
+   "at": "2026-12-09T06:01:50Z",
+   "h2h": [
+    2.18,
+    3.45,
+    3.03
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "e0d66b08ece6e41c8f1ee2690db3947f",
+   "date": "2026-12-10T20:00:00Z",
+   "home": "FC Thun",
+   "away": "Gent",
+   "at": "2026-12-09T06:01:50Z",
+   "h2h": [
+    3.55,
+    3.65,
+    1.91
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "01a9f8664d7b121d0754ff42b160d224",
+   "date": "2026-12-10T20:00:00Z",
+   "home": "Hearts",
+   "away": "FK Borac Banja Luka",
+   "at": "2026-12-09T06:01:50Z",
+   "h2h": [
+    1.42,
+    4.75,
     6.1
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "c636bad74fdae8e9249d04dff17986f7",
+   "date": "2026-12-10T20:00:00Z",
+   "home": "KF Egnatia",
+   "away": "FK Kauno Žalgiris",
+   "at": "2026-12-09T06:01:50Z",
+   "h2h": [
+    1.75,
+    3.65,
+    4.25
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "487f146cdc481d4c4c0c0673d4d419a1",
+   "date": "2026-12-10T20:00:00Z",
+   "home": "Mjällby AIF",
+   "away": "Pafos FC",
+   "at": "2026-12-09T06:01:50Z",
+   "h2h": [
+    2.43,
+    3.32,
+    2.72
+   ]
+  },
+  {
+   "slug": "uefa.europa",
+   "id": "29b7977e60b22e9a6f53559a55d5c4e9",
+   "date": "2026-12-10T17:45:00Z",
+   "home": "AZ Alkmaar",
+   "away": "SK Sturm Graz",
+   "at": "2026-12-09T06:01:19Z",
+   "h2h": [
+    1.37,
+    5,
+    6.6
+   ]
+  },
+  {
+   "slug": "uefa.europa",
+   "id": "62756acb4634f1b47e135cca1ca7f96e",
+   "date": "2026-12-10T17:45:00Z",
+   "home": "Anderlecht",
+   "away": "TSG Hoffenheim",
+   "at": "2026-12-09T06:01:19Z",
+   "h2h": [
+    2.57,
+    3.68,
+    2.4
+   ]
+  },
+  {
+   "slug": "uefa.europa",
+   "id": "2e5ea90c709ce99730ba75eede871274",
+   "date": "2026-12-10T17:45:00Z",
+   "home": "Marseille",
+   "away": "Celta Vigo",
+   "at": "2026-12-09T06:01:19Z",
+   "h2h": [
+    2.15,
+    3.48,
+    3.07
+   ]
+  },
+  {
+   "slug": "uefa.europa",
+   "id": "b6223a8630a2bb549b8b0b92db3a673d",
+   "date": "2026-12-10T17:45:00Z",
+   "home": "Omonoia FC",
+   "away": "Celtic",
+   "at": "2026-12-09T06:01:19Z",
+   "h2h": [
+    3,
+    3.6,
+    2.13
+   ]
+  },
+  {
+   "slug": "uefa.europa",
+   "id": "7a3ee787c3b9e721e3198a75f1c73f6c",
+   "date": "2026-12-10T17:45:00Z",
+   "home": "Jagiellonia Białystok",
+   "away": "Crystal Palace",
+   "at": "2026-12-09T06:01:19Z",
+   "h2h": [
+    4.55,
+    4.15,
+    1.62
+   ]
+  },
+  {
+   "slug": "uefa.europa",
+   "id": "8db8757f07e81f9737b3023f4f23a6c7",
+   "date": "2026-12-10T17:45:00Z",
+   "home": "Rennes",
+   "away": "Dinamo Zagreb",
+   "at": "2026-12-09T06:01:19Z",
+   "h2h": [
+    1.69,
+    3.98,
+    4.25
+   ]
+  },
+  {
+   "slug": "uefa.europa",
+   "id": "edbdd61fe8779811320eb3fccbaa7c04",
+   "date": "2026-12-10T17:45:00Z",
+   "home": "FC Ararat-Armenia",
+   "away": "NEC Nijmegen",
+   "at": "2026-12-09T06:01:19Z",
+   "h2h": [
+    6.1,
+    5.1,
+    1.39
+   ]
+  },
+  {
+   "slug": "uefa.europa",
+   "id": "0a39ca511dc2a00eddcfdbdef9235655",
+   "date": "2026-12-10T17:45:00Z",
+   "home": "Hapoel Be'er Sheva",
+   "away": "Juventus",
+   "at": "2026-12-09T06:01:19Z",
+   "h2h": [
+    9,
+    6,
+    1.25
+   ]
+  },
+  {
+   "slug": "uefa.europa",
+   "id": "d53edd76832cb10e01dc73412241d3f4",
+   "date": "2026-12-10T17:45:00Z",
+   "home": "NK Celje",
+   "away": "Olympiakos Piraeus",
+   "at": "2026-12-09T06:01:19Z",
+   "h2h": [
+    5.6,
+    4.35,
+    1.49
+   ]
+  },
+  {
+   "slug": "uefa.europa",
+   "id": "53e8fe5cddc0274fa5b093aa1c31b239",
+   "date": "2026-12-10T20:00:00Z",
+   "home": "AC Milan",
+   "away": "Sunderland",
+   "at": "2026-12-09T06:01:19Z",
+   "h2h": [
+    1.71,
+    3.73,
+    4.4
+   ]
+  },
+  {
+   "slug": "uefa.europa",
+   "id": "125a811d4892638eccd0ef01051664c9",
+   "date": "2026-12-10T20:00:00Z",
+   "home": "Bayer Leverkusen",
+   "away": "Besiktas JK",
+   "at": "2026-12-09T06:01:19Z",
+   "h2h": [
+    1.46,
+    4.8,
+    5.4
+   ]
+  },
+  {
+   "slug": "uefa.europa",
+   "id": "1d860010d70f018a5ea87b50f00d44de",
+   "date": "2026-12-10T20:00:00Z",
+   "home": "Benfica",
+   "away": "OFI Crete",
+   "at": "2026-12-09T06:01:19Z",
+   "h2h": [
+    1.1,
+    9,
+    16.25
+   ]
+  },
+  {
+   "slug": "uefa.europa",
+   "id": "d62405187df08a62c8248b1e99618f92",
+   "date": "2026-12-10T20:00:00Z",
+   "home": "Bournemouth",
+   "away": "Viktoria Plzeň",
+   "at": "2026-12-09T06:01:19Z",
+   "h2h": [
+    1.19,
+    6.75,
+    10.5
+   ]
+  },
+  {
+   "slug": "uefa.europa",
+   "id": "6c9201a6b009c1ef18018ccbaf9c8e58",
+   "date": "2026-12-10T20:00:00Z",
+   "home": "Lech Poznań",
+   "away": "Ferencváros TC",
+   "at": "2026-12-09T06:01:19Z",
+   "h2h": [
+    2.75,
+    3.42,
+    2.35
+   ]
+  },
+  {
+   "slug": "uefa.europa",
+   "id": "6e75fd0183488ce2a880e4f6d750f38a",
+   "date": "2026-12-10T20:00:00Z",
+   "home": "PFC Levski Sofia",
+   "away": "Lillestrom",
+   "at": "2026-12-09T06:01:19Z",
+   "h2h": [
+    1.68,
+    3.75,
+    4.55
+   ]
+  },
+  {
+   "slug": "uefa.europa",
+   "id": "41c7087b2fc732932a7f4fb1fbe9c949",
+   "date": "2026-12-10T20:00:00Z",
+   "home": "Lyon",
+   "away": "Union Saint-Gilloise",
+   "at": "2026-12-09T06:01:19Z",
+   "h2h": [
+    2.15,
+    3.42,
+    3.1
+   ]
+  },
+  {
+   "slug": "uefa.europa",
+   "id": "e0e928315b7daa85f25d40219a120598",
+   "date": "2026-12-10T20:00:00Z",
+   "home": "Real Sociedad",
+   "away": "Torreense",
+   "at": "2026-12-09T06:01:19Z",
+   "h2h": [
+    1.14,
+    7.75,
+    13.5
+   ]
+  },
+  {
+   "slug": "uefa.europa",
+   "id": "ab3c975c1f43f7ba6b479dc06b2d2394",
+   "date": "2026-12-10T20:00:00Z",
+   "home": "Salzburg",
+   "away": "Sparta Prague",
+   "at": "2026-12-09T06:01:19Z",
+   "h2h": [
+    1.96,
+    3.68,
+    3.37
    ]
   }
  ]
