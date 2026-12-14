@@ -70,7 +70,7 @@ jobs:
     needs: update
     runs-on: ubuntu-latest
     concurrency:
-      group: pronos-deploy
+      group: pronos-deploy-2  # nouveau nom : l'ancienne file est restée coincée chez GitHub le 10/12
       cancel-in-progress: false
     environment:
       name: github-pages
