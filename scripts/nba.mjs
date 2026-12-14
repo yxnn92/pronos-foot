@@ -150,6 +150,11 @@ async function main() {
 
   // 4. Pronos de chaque match
   const history = readJSON(path.join(DATA, 'nba-history.json'), {});
+  // correction par notre propre bilan (recalculée à chaque mise à jour) : vainqueur moins sûr si les favoris passent
+  // moins souvent qu'annoncé, et petit ajustement de chaque stat des paris joueurs. Prudente tant qu'il y a peu de matchs.
+  const CAL = nbaCalib(history);
+  log('correction par le bilan : vainqueur ×' + CAL.k + ' (' + CAL.nML + ' matchs) ·', Object.entries(CAL.adj).map(([k, v]) => k + ' ' + (v >= 0 ? '+' : '') + Math.round(v * 1000) / 10).join(' · '));
+  const calProp = (x) => { x.pRaw = x.p; x.p = r3(Math.min(0.97, Math.max(0.01, x.p + (CAL.adj['PROP ' + x.stat] || 0)))); return x; };
   const outGames = window.map((g) => {
     const pr = preds.get(g.id); const s = sum[g.id] || {};
     const inj = s.injuries || {};
@@ -240,12 +245,14 @@ async function main() {
       starters[side] = five.slice(0, 5).map((p) => ({ id: p.id, name: p.name, pos: p.pos, head: p.head, pts: r2(p.pts), changed: !lastStarters.includes(p) }));
     }
 
-    const fav = pH >= 0.5 ? 'h' : 'a', pFav = Math.max(pH, 1 - pH);
+    for (const x of [...props, ...soirC]) calProp(x);
+    const pHRaw = pH; pH = 0.5 + (pH - 0.5) * CAL.k;
+    const fav = pH >= 0.5 ? 'h' : 'a', pFav = Math.max(pH, 1 - pH), pFavRaw = Math.max(pHRaw, 1 - pHRaw);
     const bc = g.state === 'pre' ? findBetclic('nba', g.date, [g.h.name, g.h.short, g.h.abbr], [g.a.name, g.a.short, g.a.abbr]) : null;
     const mlFr = bc?.h2h?.every((x) => x > 1) ? bc.h2h : s.odds?.ml ? (() => { const [mh, ma] = fair2(s.odds.ml[0], s.odds.ml[1]); return [frOdds(mh), frOdds(ma)]; })() : null;
     const totFr = s.odds?.total?.over && s.odds?.total?.under ? (() => { const [po, pu] = fair2(s.odds.total.over, s.odds.total.under); return [frOdds(po), frOdds(pu)]; })() : null;
     const picksAll = [
-      { type: 'ML', key: fav, label: `Victoire ${g[fav].short}`, p: r3(pFav), odds: mlFr ? mlFr[fav === 'h' ? 0 : 1] : frOdds(pFav), est: !mlFr },
+      { type: 'ML', key: fav, label: `Victoire ${g[fav].short}`, p: r3(pFav), pRaw: r3(pFavRaw), odds: mlFr ? mlFr[fav === 'h' ? 0 : 1] : frOdds(pFav), est: !mlFr },
       pOver >= 0.5
         ? { type: 'TOT', key: 'o' + tLine, label: `Plus de ${String(tLine).replace('.', ',')} points`, p: r3(pOver), odds: totFr ? totFr[0] : frOdds(pOver), est: !totFr }
         : { type: 'TOT', key: 'u' + tLine, label: `Moins de ${String(tLine).replace('.', ',')} points`, p: r3(1 - pOver), odds: totFr ? totFr[1] : frOdds(1 - pOver), est: !totFr },
@@ -276,7 +283,7 @@ async function main() {
 
     // historique : figé au coup d'envoi, corrigé ensuite
     let hist = history[g.id];
-    if (g.state === 'pre') history[g.id] = hist = { id: g.id, date: g.date, h: g.h.abbr, a: g.a.abbr, hLogo: g.h.logo, aLogo: g.a.logo, picks: picks.map(({ type, key, label, p, odds, est }) => ({ type, key, label, p, odds, est })), props: props.filter((x) => x.odds >= 1.3).sort((a, b) => b.p - a.p).slice(0, 12).map(({ pid, stat, line, label, p, odds }) => ({ type: 'PROP', pid, stat, line, label, p, odds })) };
+    if (g.state === 'pre') history[g.id] = hist = { id: g.id, date: g.date, h: g.h.abbr, a: g.a.abbr, hLogo: g.h.logo, aLogo: g.a.logo, picks: picks.map(({ type, key, label, p, pRaw, odds, est }) => ({ type, key, label, p, pRaw, odds, est })), props: props.filter((x) => x.odds >= 1.3).sort((a, b) => b.p - a.p).slice(0, 12).map(({ pid, stat, line, label, p, pRaw, odds }) => ({ type: 'PROP', pid, stat, line, label, p, pRaw, odds })) };
     if (hist && g.completed && !hist.result && g.hs != null) {
       hist.result = { hs: g.hs, as: g.as };
       for (const pk of hist.picks) pk.win = gradeNba(pk, g, box[g.id]);
@@ -285,7 +292,7 @@ async function main() {
     return {
       id: g.id, date: g.date, state: g.state, completed: g.completed, detail: g.detail, period: g.period, clock: g.clock,
       h: g.h, a: g.a, hs: g.hs, as: g.as, lines: g.lines, rec: g.rec, cup: g.cup, note: g.note, series: g.series, stype: g.stype,
-      pred: { pH: r3(pH), pModel: r3(pModel), margin: r2(margin), total: r2(total), tLine, pOver: r3(pOver), src, elo: pr.elo, rest: pr.rest, espn: s.espn || null },
+      pred: { pH: r3(pH), pRaw: r3(pHRaw), pModel: r3(pModel), margin: r2(margin), total: r2(total), tLine, pOver: r3(pOver), src, elo: pr.elo, rest: pr.rest, espn: s.espn || null },
       odds: s.odds || null, oddsFr: { ml: mlFr, total: totFr, betclic: !!bc?.h2h }, soir: soirC.sort((x, y) => y.p - x.p || y.hits10 - x.hits10).slice(0, 4), picks, why: whyTxt,
       injuries: { h: (inj[g.h.id] || []).map((i) => ({ ...i, ppg: r2(players.get(i.id)?.pts || 0) })), a: (inj[g.a.id] || []).map((i) => ({ ...i, ppg: r2(players.get(i.id)?.pts || 0) })) },
       form: { h: st.recent.get(g.h.id) || [], a: st.recent.get(g.a.id) || [] },
@@ -369,17 +376,27 @@ function gradeNba(pk, g, b) {
 // Combiné NBA du jour : 2 paris sur 2 matchs différents, cote totale ≈ 2 (1,85 à 2,30).
 // Probas corrigées par notre historique réel (le vainqueur passait moins souvent qu'annoncé),
 // paris joueurs seulement s'ils ont passé la ligne au moins 8 fois sur leurs 10 derniers matchs.
+// Correction par le bilan réel (probabilités d'origine « pRaw », avant correction).
+// Vainqueur : p corrigée = 50 % + (p − 50 %) × k ; k mesuré sur nos matchs, rapproché de 1 (le test sur 2 500 matchs passés
+// est bien calibré) avec le poids de 200 matchs : plus le bilan grossit, plus il compte.
+// Paris joueurs : écart moyen (réussite − annoncé) par stat, avec 80 paris fictifs « justes » pour rester prudent.
 function nbaCalib(history) {
-  const g = {};
+  const g = {}, ml = [];
   for (const h of Object.values(history)) if (h.result) for (const p of [...(h.picks || []), ...(h.props || [])]) {
-    if (p.win == null) continue; const k = p.type === 'PROP' ? 'PROP ' + p.stat : p.type; g[k] ??= { n: 0, w: 0, sp: 0 }; g[k].n++; g[k].w += p.win ? 1 : 0; g[k].sp += p.p;
+    if (p.win == null) continue; const p0 = p.pRaw ?? p.p;
+    if (p.type === 'ML') { ml.push({ p: p0, win: p.win }); continue; }
+    if (p.type !== 'PROP') continue;
+    const k = 'PROP ' + p.stat; g[k] ??= { n: 0, w: 0, sp: 0 }; g[k].n++; g[k].w += p.win ? 1 : 0; g[k].sp += p0;
   }
-  const adj = {}; for (const [k, x] of Object.entries(g)) adj[k] = (x.w - x.sp) / (x.n + 40);
-  return adj;
+  const adj = {}; for (const [k, x] of Object.entries(g)) adj[k] = Math.max(-0.06, Math.min(0.06, (x.w - x.sp) / (x.n + 80)));
+  let kLive = 1, best = Infinity;
+  for (let k = 0.4; k <= 1.2001; k += 0.02) { const L = ml.reduce((t, o) => { const q = 0.5 + (o.p - 0.5) * k; return t - Math.log(o.win ? q : 1 - q); }, 0); if (L < best) { best = L; kLive = k; } }
+  const k = Math.max(0.6, Math.min(1, 1 - (1 - kLive) * ml.length / (ml.length + 200)));
+  return { k: Math.round(k * 1000) / 1000, nML: ml.length, adj };
 }
 function nbaCombo(ms, history = {}) {
-  const adj = nbaCalib(history), legs = [];
-  const fix = (k, p) => Math.min(0.97, Math.max(0.01, p + (adj[k] || 0)));
+  const legs = [];
+  const fix = (k, p) => p; // probas déjà corrigées par le bilan (nbaCalib, au calcul de chaque match)
   for (const g of ms) {
     const match = `${g.a.abbr} @ ${g.h.abbr}`;
     for (const p of g.picks) if (p.type === 'ML' && p.odds >= 1.12 && p.p >= 0.6) legs.push({ gid: g.id, type: p.type, key: p.key, label: p.label, p: p.p, pc: fix('ML', p.p), odds: p.odds, est: p.est, match, date: g.date });
