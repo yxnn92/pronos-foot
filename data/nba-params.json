@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-07T16:53:03.358Z",
+  "updatedAt": "2026-12-14T22:09:45.792Z",
   "adopted": false,
   "params": {
     "K": 30,
@@ -14,41 +14,41 @@
     "formHalf": 15
   },
   "before": {
-    "n": 2505,
-    "ll": 0.6065,
-    "acc": 66.6,
+    "n": 2539,
+    "ll": 0.6083,
+    "acc": 66.4,
     "maeTotal": 15.4,
-    "llT": 4.406,
+    "llT": 4.405,
     "b2b": "606 matchs avec 1 seule équipe en back-to-back : elle perd 46 %"
   },
   "after": {
-    "n": 2505,
-    "ll": 0.6065,
-    "acc": 66.6,
+    "n": 2539,
+    "ll": 0.6083,
+    "acc": 66.4,
     "maeTotal": 15.4,
-    "llT": 4.406,
+    "llT": 4.405,
     "b2b": "606 matchs avec 1 seule équipe en back-to-back : elle perd 46 %"
   },
   "calibration": {
     "50-60": {
-      "n": 828,
+      "n": 844,
       "announced": 0.551,
-      "real": 0.55
+      "real": 0.546
     },
     "70-80": {
-      "n": 536,
+      "n": 540,
       "announced": 0.748,
-      "real": 0.737
+      "real": 0.735
     },
     "60-70": {
-      "n": 751,
+      "n": 761,
       "announced": 0.649,
-      "real": 0.638
+      "real": 0.639
     },
     "80+": {
-      "n": 390,
+      "n": 394,
       "announced": 0.857,
-      "real": 0.872
+      "real": 0.868
     }
   }
 }
