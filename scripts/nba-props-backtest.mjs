@@ -26,6 +26,9 @@ console.log('matchs testés :', evalGames.length);
 
 // ---------- 1. Paris joueurs ----------
 const STATS = { pts: 4, reb: 5, ast: 6, tpm: 9 };
+// toutes les stats testées : simples, combinées (somme) et défensives (interceptions, contres : feuilles version 3)
+const VAL = { pts: (r) => r[4], reb: (r) => r[5], ast: (r) => r[6], tpm: (r) => r[9] ?? 0, stl: (r) => r[10], blk: (r) => r[11], pr: (r) => r[4] + r[5], pa: (r) => r[4] + r[6], ra: (r) => r[5] + r[6], pra: (r) => r[4] + r[5] + r[6] };
+const COMBO = { pr: ['pts', 'reb'], pa: ['pts', 'ast'], ra: ['reb', 'ast'], pra: ['pts', 'reb', 'ast'] };
 const FEAT = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'nba-props-features.json'), 'utf8')).byStat; } catch { return null; } })();
 const featOf = new Map(); // gid|pid → { oppF: {pts,…}, miss, home }
 {
@@ -56,7 +59,8 @@ const adjProj = (k, m10, mAll, ft, w10) => {
   p *= 1 - F.opp + F.opp * ft.oppF[k]; p *= 1 + (k === 'pts' ? F.miss : F.missO) * ft.miss; p *= 1 + (ft.home ? F.home : -F.home);
   return p;
 };
-const FLOOR = { pts: 4.5, reb: 2.2, ast: 1.8, tpm: 1.1 };
+const FLOOR = { pts: 4.5, reb: 2.2, ast: 1.8, tpm: 1.1, stl: 0.8, blk: 0.8, pr: 5, pa: 5, ra: 3, pra: 6 };
+const MINL = { pts: 9.5, reb: 3.5, ast: 2.5, tpm: 0.5, stl: 0.5, blk: 0.5, pr: 14.5, pa: 14.5, ra: 6.5, pra: 19.5 };
 function runProps(Q) {
   const hist = new Map(); // joueur → valeurs passées
   const res = { all: [], byStat: {} };
@@ -68,15 +72,20 @@ function runProps(Q) {
         if (h && h.season === g.season && h.g.length >= 5) {
           const mins = h.g.map((x) => x.min), avgMin = mins.reduce((a, c) => a + c, 0) / mins.length;
           if (avgMin >= 20) {
-            for (const [k, ix] of Object.entries(STATS)) {
-              const vals = h.g.map((x) => x[k]), l10 = vals.slice(-10);
-              const mAll = vals.reduce((a, c) => a + c, 0) / vals.length, m10 = l10.reduce((a, c) => a + c, 0) / l10.length;
-              const proj = adjProj(k, m10, mAll, featOf.get(g.id + '|' + r[0]), Q.w10);
+            const ft = featOf.get(g.id + '|' + r[0]);
+            const avg = (k) => { const vals = h.g.map((x) => x[k]), l10 = vals.slice(-10); return [l10.reduce((a, c) => a + c, 0) / l10.length, vals.reduce((a, c) => a + c, 0) / vals.length]; };
+            for (const k of Object.keys(VAL)) {
+              if (Q.only && Q.only !== k) continue;
+              const actual = VAL[k](r); if (actual == null) continue;
+              const vals = h.g.map((x) => x[k]).filter((v) => v != null); if (vals.length < 5) continue;
+              const mAll = vals.reduce((a, c) => a + c, 0) / vals.length;
+              // combinés : somme des projections de chaque stat ; interceptions / contres : forme + saison
+              const proj = COMBO[k] ? COMBO[k].reduce((t, c) => { const [m10c, mAllc] = avg(c); return t + adjProj(c, m10c, mAllc, ft, Q.w10); }, 0)
+                : STATS[k] != null ? adjProj(k, ...avg(k), ft, Q.w10) : (() => { const l10 = vals.slice(-10); return Q.w10 * l10.reduce((a, c) => a + c, 0) / l10.length + (1 - Q.w10) * mAll; })();
               const sd0 = Math.max(FLOOR[k], Math.sqrt(vals.reduce((a, c) => a + (c - mAll) ** 2, 0) / vals.length));
               const sm = typeof Q.sdMult === 'object' ? Q.sdMult[k] : Q.sdMult, sh = typeof Q.shift === 'object' ? Q.shift[k] : (Q.shift || 0);
               const sd = sd0 * sm, center = proj - sh * sd0;
-              const actual = r[ix];
-              const minLine = { pts: 9.5, reb: 3.5, ast: 2.5, tpm: 0.5 }[k];
+              const minLine = MINL[k];
               for (let line = Math.max(minLine, Math.floor(proj - 1.2 * sd0) + 0.5); line <= proj + 2 * sd0; line += 1) {
                 if (line < minLine) continue;
                 const pN = 1 - phi((line - center) / sd);
@@ -91,7 +100,7 @@ function runProps(Q) {
         }
         // on enregistre le match APRÈS (pas de triche)
         const e = hist.get(r[0]) && hist.get(r[0]).season === g.season ? hist.get(r[0]) : { season: g.season, g: [] };
-        e.g.push({ min: r[3], pts: r[4], reb: r[5], ast: r[6], tpm: r[9] ?? 0 }); hist.set(r[0], e);
+        e.g.push({ min: r[3], ...Object.fromEntries(Object.entries(VAL).map(([k, f]) => [k, f(r)])) }); hist.set(r[0], e);
       }
     }
   }
@@ -116,9 +125,9 @@ for (const [k, b] of Object.entries(calBest)) console.log(`   ${k.padEnd(6)} ann
 // correction par type de stat (multiplicateur de dispersion propre à chaque stat)
 const statSd = {};
 const statShift = {};
-for (const k of Object.keys(STATS)) {
+for (const k of Object.keys(VAL)) {
   let bk = null;
-  for (const sh of [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]) for (const m of [0.55, 0.65, 0.75, 0.85, 1]) { const r = runProps({ w10: best.w10, sdMult: m, shift: sh }); const L = ll(r.byStat[k] || []); if (!bk || L < bk.L) bk = { m, sh, L, n: (r.byStat[k] || []).length, cal: calib(r.byStat[k] || []) }; }
+  for (const sh of [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]) for (const m of [0.55, 0.65, 0.75, 0.85, 1]) { const r = runProps({ w10: best.w10, sdMult: m, shift: sh, only: k }); const L = ll(r.byStat[k] || []); if (!bk || L < bk.L) bk = { m, sh, L, n: (r.byStat[k] || []).length, cal: calib(r.byStat[k] || []) }; }
   statSd[k] = bk.m; statShift[k] = bk.sh;
   console.log(`   ${k} : décalage ${bk.sh}·σ, dispersion ×${bk.m} (${bk.n} paris) →`, Object.entries(bk.cal).map(([b, c]) => `${b}: ${Math.round(c.announced * 100)}→${Math.round(c.real * 100)}`).join(' · '));
 }
@@ -188,7 +197,7 @@ const calFinal = calib(final.all);
 for (const [k, b] of Object.entries(calFinal)) console.log(`   ${k.padEnd(6)} annoncé ${(100 * b.announced).toFixed(1)} % → réel ${(100 * b.real).toFixed(1)} % (${b.n})`);
 // Table de correction par stat : probabilité calculée → réussite réelle observée (tranches de 5 points)
 const map = {};
-for (const k of Object.keys(STATS)) {
+for (const k of Object.keys(VAL)) {
   const arr = (final.byStat[k] || []).slice().sort((x, y) => x.p - y.p);
   const pts = [];
   for (let lo = 0; lo < 0.95; lo += 0.05) { const sel = arr.filter((o) => o.p >= lo && o.p < lo + 0.05); if (sel.length >= 150) pts.push([+(sel.reduce((t, o) => t + o.p, 0) / sel.length).toFixed(3), +(sel.filter((o) => o.win).length / sel.length).toFixed(3)]); }

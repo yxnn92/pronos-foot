@@ -1303,7 +1303,10 @@ const isValue = (p) => valueGap(p) >= 0.1;
 const ratePills = (p, sel) => { const r = propRates(p); return ['l5', 'l10', 's'].map((k) => r[k] == null ? '' : `<span class="nb-r ${rateCls(r[k])}${sel === k ? ' sel' : ''}"><small>${PER_LABEL[k]}</small><b>${Math.round(r[k] * 100)}%</b></span>`).join(''); };
 const POS_FR = { G: 'Meneur', F: 'Ailier', C: 'Pivot' };
 const posFr = (pos) => POS_FR[(pos || '')[0]] || '';
-const STAT_SHORT = { pts: 'pts', reb: 'reb', ast: 'passes', tpm: '3 pts', dd: '', td: '' };
+const STAT_SHORT = { pts: 'pts', reb: 'reb', ast: 'passes', tpm: '3 pts', stl: 'interc.', blk: 'contres', pr: 'pts+reb', pa: 'pts+pas', ra: 'reb+pas', pra: 'pts+reb+pas', dd: '', td: '' };
+const STAT_WHAT = { pts: 'points', reb: 'rebonds', ast: 'passes', tpm: 'paniers à 3 points', stl: 'interceptions', blk: 'contres', pr: 'points + rebonds', pa: 'points + passes', ra: 'rebonds + passes', pra: 'points + rebonds + passes' };
+const STAT_GROUP = { combo: ['pra', 'pr', 'pa', 'ra'], def: ['stl', 'blk'], dd: ['dd', 'td'] };
+const POS_PL = { G: 'meneurs', F: 'ailiers', C: 'pivots' };
 const lineTxt = (p) => (p.bool ? (p.stat === 'td' ? 'Triple-double' : 'Double-double') : '+' + String(p.line).replace('.', ',') + ' ' + STAT_SHORT[p.stat]);
 // les 10 dernières cases (la plus récente à droite), vertes si la ligne est passée
 const l10Cases = (p) => { const v = (p.last10 || []).slice().reverse(), o = (p.l10o || []).slice().reverse(); if (!v.length) return '';
@@ -1317,7 +1320,8 @@ function propLive(g, pid, stat, line) {
   const L = g._live; if (!L) return null;
   const pl = [...(L.teams.h || []), ...(L.teams.a || [])].find((x) => x.id === pid);
   const bool = stat === 'dd' || stat === 'td', ln = bool ? (stat === 'dd' ? 1.5 : 2.5) : +line;
-  const v = !pl ? 0 : bool ? [pl.pts, pl.reb, pl.ast].filter((x) => x >= 10).length : stat === 'tpm' ? pl.tpm : pl[stat];
+  const lv = pl ? { ...pl, pr: pl.pts + pl.reb, pa: pl.pts + pl.ast, ra: pl.reb + pl.ast, pra: pl.pts + pl.reb + pl.ast } : null;
+  const v = !pl ? 0 : bool ? [pl.pts, pl.reb, pl.ast].filter((x) => x >= 10).length : lv[stat] || 0;
   const need = Math.floor(ln) + 1;
   return { v, need, ok: v > ln, ko: g.completed && !(v > ln), pct: Math.min(100, (100 * v) / need), bool, absent: !pl };
 }
@@ -1331,7 +1335,7 @@ const nbaSoftRender = () => { clearTimeout(nbaRT); nbaRT = setTimeout(() => { if
 
 // ---------- « pourquoi ce pari » d'un pari joueur ----------
 function nbaWhy(x, g) {
-  const L = String(x.line).replace('.', ','), what = { pts: 'points', reb: 'rebonds', ast: 'passes', tpm: 'paniers à 3 points' }[x.stat] || '';
+  const L = String(x.line).replace('.', ','), what = STAT_WHAT[x.stat] || '';
   const n = (v) => (Math.round(v * 10) / 10).toString().replace('.', ',');
   const why = [];
   if (!x.bool && x.proj != null) why.push('📈 Projection pour ce soir : <b>' + n(x.proj) + ' ' + what + '</b> (ligne ' + L + ')');
@@ -1342,7 +1346,12 @@ function nbaWhy(x, g) {
   if (x.oppRk) why.push('🛡️ Défense ' + esc(x.opp) + ' : ' + (x.oppRk >= 21 ? '<b class="up">' + x.oppRk + 'e sur 30</b>, parmi les plus faibles en ' + what : x.oppRk <= 10 ? '<b class="down">' + x.oppRk + 'e sur 30</b>, parmi les meilleures en ' + what : x.oppRk + 'e sur 30 en ' + what));
   if (x.minT != null && Math.abs(x.minT) >= 1.5) why.push((x.minT > 0 ? '⏱️ Joue plus ces derniers temps : <b>' : '⏱️ Joue moins ces derniers temps : <b>') + Math.round(x.min) + ' min</b> (' + (x.minT > 0 ? '+' : '') + n(x.minT) + ' par rapport à la saison)');
   if (x.mates?.length) why.push('🚑 Sans ' + esc(x.mates.join(' ni ')) + ' : plus de ballons pour lui');
-  if (g) why.push(x.team === 'h' ? '🏠 Joue à domicile' : '✈️ Joue à l’extérieur');
+  const dp = x.dpos;
+  if (dp?.rk) why.push('🧱 ' + esc(x.opp) + ' face aux ' + POS_PL[dp.g] + ' : ' + (dp.pct >= 5 ? '<b class="up">+' + dp.pct + ' %</b> de ' + what + ' par rapport à leur moyenne (' + dp.rk + 'e sur 30)' : dp.pct <= -5 ? '<b class="down">' + dp.pct + ' %</b> de ' + what + ' par rapport à leur moyenne (' + dp.rk + 'e sur 30)' : 'dans la normale en ' + what + ' (' + (dp.pct > 0 ? '+' : '') + dp.pct + ' %)'));
+  if (dp?.hit?.[1] >= 8) { const hp = Math.round(100 * dp.hit[0] / dp.hit[1]); why.push('👥 Les ' + POS_PL[dp.g] + ' contre ' + esc(x.opp) + ' : <b class="' + (dp.lg != null && hp >= dp.lg + 6 ? 'up' : dp.lg != null && hp <= dp.lg - 6 ? 'down' : '') + '">' + dp.hit[0] + '/' + dp.hit[1] + ' (' + hp + ' %)</b> au-dessus de leur moyenne' + (dp.lg != null ? ', contre ' + dp.lg + ' % d’habitude' : '')); }
+  const ha = x.ha, side = ha?.now || x.team, cur = ha?.[side];
+  if (cur?.[1] >= 3) { const oth = ha[side === 'h' ? 'a' : 'h']; why.push((side === 'h' ? '🏠 À domicile' : '✈️ À l’extérieur') + ' ce soir : ligne passée <b class="' + rateCls(cur[0] / cur[1]) + 'c">' + cur[0] + '/' + cur[1] + '</b>' + (oth?.[1] ? ' (' + (side === 'h' ? 'à l’extérieur' : 'à domicile') + ' : ' + oth[0] + '/' + oth[1] + ')' : '')); }
+  else if (g) why.push(x.team === 'h' ? '🏠 Joue à domicile' : '✈️ Joue à l’extérieur');
   return why;
 }
 
@@ -1463,7 +1472,7 @@ function renderNbaJoueurs() {
     if (jState.game !== 'all' && g.id !== jState.game) continue;
     for (const p of g.props) {
       if (!(p.odds >= lo && p.odds < hi)) continue;
-      if (jState.stat === 'dd' ? !p.bool : p.stat !== jState.stat) continue;
+      if (STAT_GROUP[jState.stat] ? !STAT_GROUP[jState.stat].includes(p.stat) : p.stat !== jState.stat) continue;
       const k = p.pid + p.stat, cur = best.get(k), it = { p, g };
       if (!cur || rate(p) > rate(cur.p) || (rate(p) === rate(cur.p) && p.odds > cur.p.odds)) best.set(k, it);
     }
@@ -1477,10 +1486,10 @@ function renderNbaJoueurs() {
   const sorters = { rate: (a, b) => rate(b.p) - rate(a.p) || (propRates(b.p).s || 0) - (propRates(a.p).s || 0) || b.p.p - a.p.p, value: (a, b) => valueGap(b.p) - valueGap(a.p), time: (a, b) => a.g.date.localeCompare(b.g.date) || rate(b.p) - rate(a.p), odds: (a, b) => b.p.odds - a.p.odds || rate(b.p) - rate(a.p) };
   list.sort(sorters[jState.sort] || sorters.rate);
   const sel = (id, val, opts, right) => { const cur = opts.find(([v]) => v === String(val)) || opts[0]; return '<div class="fs-dd nb-dd' + (right ? ' r' : '') + '"><button class="fs-dd-btn" data-jdd="' + id + '"><span>' + esc(cur[1]) + '</span><span class="chev">▾</span></button>' + (jState.open === id ? '<div class="fs-dd-menu">' + opts.map(([v, l]) => '<button class="' + (v === String(val) ? 'active' : '') + '" data-jddv="' + id + '|' + v + '">' + esc(l) + '</button>').join('') + '</div>' : '') + '</div>'; };
-  const statSeg = [['pts', 'Points'], ['reb', 'Rebonds'], ['ast', 'Passes'], ['tpm', '3 pts'], ['dd', 'Double']];
+  const statSeg = [['pts', 'Points'], ['reb', 'Rebonds'], ['ast', 'Passes'], ['tpm', '3 pts'], ['combo', 'Combinés'], ['def', 'Défense'], ['dd', 'Double']];
   view.innerHTML = `<div class="nb-jhead"><h2>Paris joueurs ${info('modele')}</h2><span class="small muted">${list.length} joueur${list.length > 1 ? 's' : ''}</span></div>
     <input id="jSearch" class="nb-search" type="search" placeholder="🔍 Chercher un joueur" value="${esc(jState.q)}">
-    <div class="segmented nb-seg">${statSeg.map(([k, l]) => `<button class="${jState.stat === k ? 'active' : ''}" data-jstat="${k}">${l}</button>`).join('')}</div>
+    <div class="segmented nb-seg nb-seg-grid">${statSeg.map(([k, l]) => `<button class="${jState.stat === k ? 'active' : ''}" data-jstat="${k}">${l}</button>`).join('')}</div>
     <div class="nb-per"><span class="small muted">Réussite sur</span><div class="segmented">${Object.entries(PER_LABEL).map(([k, l]) => `<button class="${jState.per === k ? 'active' : ''}" data-jper="${k}">${l}</button>`).join('')}</div></div>
     <div class="night-scroll">${nights.map((k) => `<button class="${k === jState.night ? 'active' : ''}" data-jnight="${k}"><b>${nightShort(k, curN)}</b><small>${all.filter((g) => nightKeyNba(g.date) === k).length} matchs</small></button>`).join('')}</div>
     <div class="nb-filters">
@@ -1517,7 +1526,8 @@ function openNbaPlayer(gid, pid, stat, line) {
     const g = NB.games.find((x) => x.id === gid); if (!g) { body.innerHTML = '<div class="fiche-body"><div class="card empty">Joueur introuvable.</div></div>'; return; }
     const mine = [...g.props, ...(g.soir || [])].filter((q) => q.pid === pid);
     const uniq = []; for (const q of mine) if (!uniq.some((u) => u.stat === q.stat && u.line === q.line)) uniq.push(q);
-    const stats = [...new Set(uniq.map((q) => q.stat))];
+    const ORD = ['pts', 'reb', 'ast', 'tpm', 'pra', 'pr', 'pa', 'ra', 'stl', 'blk', 'dd', 'td'];
+    const stats = [...new Set(uniq.map((q) => q.stat))].sort((x, y) => ORD.indexOf(x) - ORD.indexOf(y));
     if (!stats.includes(cur.stat)) cur = { stat: stats[0], line: null };
     const lines = uniq.filter((q) => q.stat === cur.stat).sort((a, b) => a.line - b.line);
     const p = lines.find((q) => String(q.line) === String(cur.line)) || lines[0]; if (!p) return;
@@ -1526,10 +1536,11 @@ function openNbaPlayer(gid, pid, stat, line) {
     const chart = p.bool ? l10Cases(p) : `<div class="nb-chart"><span class="nb-chart-line" style="bottom:${(100 * p.line) / mx}%"><em>${String(p.line).replace('.', ',')}</em></span>${v.map((x, i) => `<div class="nb-col"><i class="${x > p.line ? 'ok' : ''}" style="height:${Math.max(4, (100 * x) / mx)}%"><b>${x}</b></i><small>${esc(o[i] || '')}</small></div>`).join('')}</div>`;
     body.innerHTML = `<div class="fiche-head nba-head nb-phead">${img(p.head, 'nb-face big')}<div><div class="comp">${img(t.logo, 'logo')} ${esc(t.short)}${posFr(p.pos) ? ' · ' + posFr(p.pos) : ''}</div><h2>${esc(p.name)}</h2><small>vs ${esc(p.opp)} · ${fDayShort.format(new Date(g.date))} ${fTime.format(new Date(g.date))}${p.min ? ' · ' + Math.round(p.min) + ' min/match' : ''}</small></div></div>
       <div class="fiche-body">
-        <div class="segmented nb-seg">${stats.map((s) => `<button class="${s === cur.stat ? 'active' : ''}" data-pst="${s}">${STAT_NAME[s] || s}</button>`).join('')}</div>
+        <div class="segmented nb-seg${stats.length > 5 ? ' nb-seg-grid' : ''}">${stats.map((s) => `<button class="${s === cur.stat ? 'active' : ''}" data-pst="${s}">${STAT_TAB[s] || s}</button>`).join('')}</div>
         ${liveBar(g, p.pid, p.stat, p.line)}
         <div class="card pad section"><div class="nb-phd"><b>${esc(p.short || p.label)}</b><span class="nb-rates">${ratePills(p, 'l10')}</span></div>${chart}<p class="note" style="margin:6px 0 0">10 derniers matchs, le plus récent à droite. En orange : ligne passée.</p></div>
         ${!p.bool && lines.length > 1 ? `<div class="card section nb-ladder"><div class="list-head">Toutes les lignes du soir</div>${lines.map((q) => { const rr = propRates(q); return `<div class="nb-lad ${q === p ? 'on' : ''}" data-pline="${q.line}"><b>${lineTxt(q)}</b><span class="nb-r ${rateCls(rr.l10)}"><b>${Math.round((rr.l10 || 0) * 100)}%</b></span><span class="nb-r ${rateCls(rr.s)}"><b>${rr.s == null ? '–' : Math.round(rr.s * 100) + '%'}</b></span><span class="muted small">${pctN(q.p)} %</span><span class="solid-odd">${odd(q.odds)}≈</span>${g.state === 'pre' ? `<button class="add" data-add="${esc(propId(g, q))}">+</button>` : '<span></span>'}</div>`; }).join('')}<p class="note" style="margin:6px 12px 10px">Colonnes : réussite sur 10 matchs, sur la saison, chance du modèle, cote.</p></div>` : ''}
+        ${nbaCtx(p)}
         <div class="card pad section"><div class="eyebrow">Pourquoi ce pari</div><div class="nb-why open">${nbaWhy(p, g).map((x) => '<div>' + x + '</div>').join('')}</div>
           <div class="row-between" style="margin-top:10px">${confTag(p.p)}<span><b class="nb-big sm">${pctN(p.p)}<span>%</span></b> <span class="solid-odd">${odd(p.odds)}≈</span></span>${g.state === 'pre' ? `<button class="add" data-add="${esc(propId(g, p))}">+</button>` : ''}</div></div>
         <button class="btn-sm ghost more-btn" data-nba="${g.id}">Voir le match ${esc(g.a.abbr)} @ ${esc(g.h.abbr)}</button>
@@ -1615,8 +1626,20 @@ function renderNbaCombis() {
   $('#shareMine')?.addEventListener('click', () => shareCombo('Mon combiné NBA', mine, mine.reduce((t, l) => t * l.odds, 1)));
   view.querySelectorAll('[data-addall]').forEach((b) => b.onclick = () => { const ids = b.dataset.addall.split(','); ids.forEach((id) => addLeg(id, true)); toast(`${ids.length} paris ajoutés à ton combiné`); updateMyCount(); render(); });
 }
-const STAT_NAME = { pts: 'Points', reb: 'Rebonds', ast: 'Passes', tpm: '3 points', dd: 'Double-double', td: 'Triple-double' };
-let nbaDefStat = 'pts';
+const STAT_NAME = { pts: 'Points', reb: 'Rebonds', ast: 'Passes', tpm: '3 points', stl: 'Interceptions', blk: 'Contres', pr: 'Points + rebonds', pa: 'Points + passes', ra: 'Rebonds + passes', pra: 'Pts + reb + passes', dd: 'Double-double', td: 'Triple-double' };
+const STAT_TAB = { pts: 'Points', reb: 'Rebonds', ast: 'Passes', tpm: '3 pts', stl: 'Interc.', blk: 'Contres', pr: 'P+R', pa: 'P+P', ra: 'R+P', pra: 'P+R+P', dd: 'Double', td: 'Triple' };
+// bloc « contexte » de la fiche joueur : domicile/extérieur, défense adverse face à son poste, même poste contre cette équipe
+function nbaCtx(p) {
+  if (p.bool) return '';
+  const tile = (lab, big, cls, sub) => '<div class="nb-ctx-t"><small>' + lab + '</small><b class="' + (cls || '') + '">' + big + '</b><span>' + sub + '</span></div>';
+  const out = [], ha = p.ha, side = ha?.now || p.team;
+  if (ha?.[side]?.[1]) { const c = ha[side], o = ha[side === 'h' ? 'a' : 'h']; out.push(tile(side === 'h' ? '🏠 À domicile' : '✈️ À l’extérieur', Math.round(100 * c[0] / c[1]) + '%', rateCls(c[0] / c[1]) + 'c', c[0] + '/' + c[1] + (o?.[1] ? ' · ' + (side === 'h' ? 'ext.' : 'dom.') + ' ' + Math.round(100 * o[0] / o[1]) + '%' : ''))); }
+  const dp = p.dpos;
+  if (dp?.rk) out.push(tile('🧱 ' + esc(p.opp) + ' vs ' + POS_PL[dp.g], (dp.pct > 0 ? '+' : '') + dp.pct + '%', dp.pct >= 5 ? 'hic' : dp.pct <= -5 ? 'loc' : '', dp.rk + 'e défense sur 30'));
+  if (dp?.hit?.[1] >= 8) { const hp = Math.round(100 * dp.hit[0] / dp.hit[1]); out.push(tile('👥 Les ' + POS_PL[dp.g] + ' vs ' + esc(p.opp), hp + '%', dp.lg != null && hp >= dp.lg + 6 ? 'hic' : dp.lg != null && hp <= dp.lg - 6 ? 'loc' : '', 'au-dessus de leur moy.' + (dp.lg != null ? ' (ligue ' + dp.lg + '%)' : ''))); }
+  return out.length ? '<div class="card pad section"><div class="eyebrow">Contexte du match</div><div class="nb-ctx">' + out.join('') + '</div></div>' : '';
+}
+let nbaDefStat = 'pts', nbaDefPos = 'all';
 function renderNbaClassements() {
   const seg = (k, l) => `<button class="${nbaStand === k ? 'active' : ''}" data-nbst="${k}">${l}</button>`;
   const allRows = NB.standings.flatMap((s) => s.rows);
@@ -1634,12 +1657,17 @@ function renderNbaClassements() {
     body = `<p class="note">Victoires sur les 10 derniers matchs, toutes conférences. 🔥 = au moins 3 victoires de suite, 🧊 = au moins 3 défaites de suite.</p><div class="card" style="overflow:hidden">${rows.map((r, i) => `<div class="rank-row form-row"><span class="pos">${i + 1}</span><div class="who" style="display:flex;gap:8px;align-items:center">${img(r.logo)}<b>${esc(r.short)}</b></div>
       <div class="f-bar"><i style="width:${w10(r) * 10}%;background:${w10(r) >= 7 ? 'var(--win)' : w10(r) >= 4 ? 'var(--gold)' : 'var(--lose)'}"></i></div><span class="big">${w10(r)}/10 ${strk(r) >= 3 ? '🔥' : strk(r) <= -3 ? '🧊' : ''}</span></div>`).join('')}</div>`;
   } else if (nbaStand === 'def') {
-    const D = NB.defense || {}, lab = { pts: 'points', reb: 'rebonds', ast: 'passes', tpm: 'paniers à 3 pts' };
-    const rows = Object.entries(D).map(([id, d]) => ({ t: NB.teams[id] || {}, v: d[nbaDefStat] })).filter((x) => x.t.abbr).sort((a, b) => a.v - b.v);
-    const avg = rows.reduce((t, x) => t + x.v, 0) / (rows.length || 1);
-    body = `<div class="chips" style="margin:6px 0 10px">${Object.entries({ pts: 'Points', reb: 'Rebonds', ast: 'Passes', tpm: '3 points' }).map(([k, l]) => `<button class="chip ${nbaDefStat === k ? 'active' : ''}" data-defst="${k}">${l}</button>`).join('')}</div>
-      <p class="note">Ce que chaque équipe laisse à ses adversaires par match (${lab[nbaDefStat]}). En haut, les meilleures défenses. En bas, les plus faibles : bon pour les paris joueurs <b>plus de</b>.</p>
-      <div class="card" style="overflow:hidden">${rows.map((x, i) => { const d = Math.round((x.v / avg - 1) * 100); return `<div class="rank-row"><span class="pos">${i + 1}</span><div class="who" style="display:flex;gap:8px;align-items:center">${img(x.t.logo)}<b>${esc(x.t.short)}</b></div><span class="${d > 3 ? 'down' : d < -3 ? 'up' : 'muted'} small">${d > 0 ? '+' : ''}${d} %</span><span class="big">${String(x.v.toFixed(1)).replace('.', ',')}</span></div>`; }).join('')}</div>`;
+    const lab = { pts: 'points', reb: 'rebonds', ast: 'passes', tpm: 'paniers à 3 pts', stl: 'interceptions', blk: 'contres' };
+    const P = nbaDefPos, DP = NB.defPos || {};
+    // toutes positions : ce que l'équipe concède par match ; par poste : écart avec la moyenne habituelle des joueurs de ce poste
+    const rows = P === 'all'
+      ? (() => { const r = Object.entries(NB.defense || {}).map(([id, d]) => ({ t: NB.teams[id] || {}, v: d[nbaDefStat] })).filter((x) => x.t.abbr && x.v != null); const avg = r.reduce((t, x) => t + x.v, 0) / (r.length || 1); return r.map((x) => ({ ...x, d: Math.round((x.v / avg - 1) * 100) })); })()
+      : Object.entries(DP).map(([id, d]) => ({ t: NB.teams[id] || {}, d: d[P]?.[nbaDefStat] })).filter((x) => x.t.abbr && x.d != null);
+    rows.sort((a, b) => (P === 'all' ? a.v - b.v : a.d - b.d));
+    body = `<div class="segmented nb-seg" style="margin-top:6px">${[['all', 'Tous'], ['G', 'Meneurs'], ['F', 'Ailiers'], ['C', 'Pivots']].map(([k, l]) => `<button class="${P === k ? 'active' : ''}" data-defpos="${k}">${l}</button>`).join('')}</div>
+      <div class="chips" style="margin:0 0 10px">${Object.entries({ pts: 'Points', reb: 'Rebonds', ast: 'Passes', tpm: '3 points', stl: 'Interc.', blk: 'Contres' }).map(([k, l]) => `<button class="chip ${nbaDefStat === k ? 'active' : ''}" data-defst="${k}">${l}</button>`).join('')}</div>
+      <p class="note">${P === 'all' ? 'Ce que chaque équipe laisse à ses adversaires par match (' + lab[nbaDefStat] + ').' : 'Ce que les ' + POS_PL[P] + ' adverses font en ' + lab[nbaDefStat] + ' contre cette équipe, comparé à leur moyenne habituelle.'} En haut, les meilleures défenses. En bas, les plus faibles : bon pour les paris joueurs <b>plus de</b>.</p>
+      <div class="card" style="overflow:hidden">${rows.map((x, i) => `<div class="rank-row"><span class="pos">${i + 1}</span><div class="who" style="display:flex;gap:8px;align-items:center">${img(x.t.logo)}<b>${esc(x.t.short)}</b></div><span class="${x.d > 3 ? 'down' : x.d < -3 ? 'up' : 'muted'} small">${x.d > 0 ? '+' : ''}${x.d} %</span>${P === 'all' ? `<span class="big">${String(x.v.toFixed(1)).replace('.', ',')}</span>` : ''}</div>`).join('') || '<div class="empty">Pas encore assez de matchs.</div>'}</div>`;
   } else if (nbaStand === 'lead') {
     const L = NB.leaders, team = (id) => NB.teams[id] || {};
     body = ['pts', 'reb', 'ast'].map((k) => '<h3>' + { pts: 'Meilleurs marqueurs', reb: 'Meilleurs rebondeurs', ast: 'Meilleurs passeurs' }[k] + '</h3><div class="card" style="overflow:hidden">' + (L[k] || []).slice(0, 10).map((p, i) => '<div class="rank-row"><span class="pos">' + (i + 1) + '</span><div class="who" style="display:flex;gap:10px;align-items:center">' + img(p.head, 'logo', 'width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--surface-2)') + '<div style="min-width:0"><b>' + esc(p.name) + '</b><small>' + img(team(p.team).logo, '') + esc(team(p.team).short || '') + '</small></div></div><span></span><span class="big">' + String(p.v).replace('.', ',') + '</span></div>').join('') + '</div>').join('');
@@ -1654,6 +1682,7 @@ function renderNbaClassements() {
   view.innerHTML = `<h2>🏆 Classements NBA</h2><div class="filters"><div class="seg-scroll segmented">${seg('est', 'Est')}${seg('ouest', 'Ouest')}${seg('forme', 'Forme')}${seg('def', 'Défenses')}${seg('lead', 'Joueurs')}${seg('cup', 'NBA Cup')}${seg('po', 'Playoffs')}</div></div>${body}`;
   view.querySelectorAll('[data-nbst]').forEach((b) => b.onclick = () => { nbaStand = b.dataset.nbst; haptic('tick'); render(); });
   view.querySelectorAll('[data-defst]').forEach((b) => b.onclick = () => { nbaDefStat = b.dataset.defst; render(); });
+  view.querySelectorAll('[data-defpos]').forEach((b) => b.onclick = () => { nbaDefPos = b.dataset.defpos; haptic('tick'); render(); });
 }
 function renderNbaPerf() {
   const done = Object.values(NBH).filter((h) => h.result).sort((a, b) => a.date.localeCompare(b.date));
@@ -1661,7 +1690,7 @@ function renderNbaPerf() {
   const props = done.flatMap((h) => (h.props || []).filter((p) => p.win != null).map((p) => ({ ...p, date: h.date })));
   const agg = (arr) => ({ n: arr.length, w: arr.filter((p) => p.win).length, ann: arr.reduce((t, p) => t + p.p, 0) / (arr.length || 1), gain: arr.reduce((t, p) => t + (p.win ? 10 * p.odds - 10 : -10), 0) });
   const types = [['🏆 Vainqueur', picks.filter((p) => p.type === 'ML')], ['🔢 Total de points (retiré)', picks.filter((p) => p.type === 'TOT')],
-    ['⛹️ Points', props.filter((p) => p.stat === 'pts')], ['🙌 Rebonds', props.filter((p) => p.stat === 'reb')], ['🎯 Passes', props.filter((p) => p.stat === 'ast')], ['👌 3 points', props.filter((p) => p.stat === 'tpm')], ['✌️ Double-double', props.filter((p) => p.stat === 'dd' || p.stat === 'td')]]
+    ['⛹️ Points', props.filter((p) => p.stat === 'pts')], ['🙌 Rebonds', props.filter((p) => p.stat === 'reb')], ['🎯 Passes', props.filter((p) => p.stat === 'ast')], ['👌 3 points', props.filter((p) => p.stat === 'tpm')], ['➕ Combinés', props.filter((p) => ['pr', 'pa', 'ra', 'pra'].includes(p.stat))], ['🖐️ Interceptions · contres', props.filter((p) => p.stat === 'stl' || p.stat === 'blk')], ['✌️ Double-double', props.filter((p) => p.stat === 'dd' || p.stat === 'td')]]
     .map(([l, a]) => [l, agg(a)]).filter(([, a]) => a.n);
   const cb = Object.values(NBC).filter((c) => c.result), cbw = cb.filter((c) => c.result.win).length;
   const cbGain = cb.reduce((t, c) => t + (c.result.win ? 10 * c.odds - 10 : -10), 0), mlGain = agg(picks.filter((p) => p.type === 'ML')).gain;
@@ -1772,7 +1801,7 @@ async function fetchNbaLive(g) {
     const s = await fetch(`${NBA_API}/summary?event=${g.id}`).then((r) => r.json());
     const comp = s.header?.competitions?.[0];
     const q = {}; for (const c of comp?.competitors || []) q[c.homeAway === 'home' ? 'h' : 'a'] = (c.linescores || []).map((x) => x.displayValue ?? x.value);
-    const teams = {}; for (const tp of s.boxscore?.players || []) { const side = tp.team.id === g.h.id ? 'h' : 'a'; const st = tp.statistics?.[0]; if (!st) continue; const ix = (n) => st.names.indexOf(n); teams[side] = (st.athletes || []).filter((a) => !a.didNotPlay && a.stats?.length).map((a) => ({ id: a.athlete.id, tpm: parseInt(a.stats[ix('3PT')]) || 0, name: a.athlete.shortName || a.athlete.displayName, head: a.athlete.headshot?.href, starter: a.starter, min: a.stats[ix('MIN')], pts: +a.stats[ix('PTS')], reb: +a.stats[ix('REB')], ast: +a.stats[ix('AST')], fg: a.stats[ix('FG')], tp: a.stats[ix('3PT')] })).sort((x, y) => y.pts - x.pts); }
+    const teams = {}; for (const tp of s.boxscore?.players || []) { const side = tp.team.id === g.h.id ? 'h' : 'a'; const st = tp.statistics?.[0]; if (!st) continue; const ix = (n) => st.names.indexOf(n); teams[side] = (st.athletes || []).filter((a) => !a.didNotPlay && a.stats?.length).map((a) => ({ id: a.athlete.id, tpm: parseInt(a.stats[ix('3PT')]) || 0, name: a.athlete.shortName || a.athlete.displayName, head: a.athlete.headshot?.href, starter: a.starter, min: a.stats[ix('MIN')], pts: +a.stats[ix('PTS')], reb: +a.stats[ix('REB')], ast: +a.stats[ix('AST')], stl: +a.stats[ix('STL')] || 0, blk: +a.stats[ix('BLK')] || 0, fg: a.stats[ix('FG')], tp: a.stats[ix('3PT')] })).sort((x, y) => y.pts - x.pts); }
     const ts = {}; for (const t of s.boxscore?.teams || []) { const side = t.team.id === g.h.id ? 'h' : 'a'; ts[side] = Object.fromEntries((t.statistics || []).map((x) => [x.name, x.displayValue])); }
     g._live = { ts: Date.now(), q, teams, stats: ts };
   } catch (e) { g._live = g._live || { ts: Date.now(), q: {}, teams: {}, stats: {} }; }

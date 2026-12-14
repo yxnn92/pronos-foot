@@ -884,3 +884,13 @@ body[data-sport="nba"] .fs-bar i { background: linear-gradient(90deg, #f0541a, #
 .nb-dd .fs-dd-menu { min-width: 100%; max-width: 86vw; }
 .nb-dd.r .fs-dd-menu { left: auto; right: 0; }
 .nb-filters .nb-dd:first-child { grid-column: 1 / -1; }
+
+/* NBA : stats sur deux lignes, bloc contexte de la fiche joueur */
+.nb-seg.nb-seg-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+.nb-seg.nb-seg-grid button { font-size: 12.5px; padding: 7px 2px; }
+.nb-ctx { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 8px; }
+.nb-ctx-t { background: var(--bg-2, rgba(255,255,255,.04)); border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; display: grid; gap: 2px; }
+.nb-ctx-t small { font-size: 11px; color: var(--text-2); line-height: 1.25; }
+.nb-ctx-t b { font-size: 20px; font-weight: 800; }
+.nb-ctx-t span { font-size: 11px; color: var(--text-3, var(--text-2)); }
+.hic { color: var(--win); } .mdc { color: var(--gold); } .loc { color: var(--lose); }
