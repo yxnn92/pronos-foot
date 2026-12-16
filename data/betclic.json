@@ -1,7 +1,7 @@
 {
- "fetchedAt": "2026-12-15T23:44:48.263Z",
- "remaining": 395,
- "used": 1,
+ "fetchedAt": "2026-12-16T19:46:10.855Z",
+ "remaining": 392,
+ "used": 3,
  "events": [
   {
    "slug": "eng.1",
@@ -1019,38 +1019,14 @@
   },
   {
    "slug": "nba",
-   "id": "e57194a2289b9f9bbc6466242a468a0b",
-   "date": "2026-12-16T01:11:00Z",
-   "home": "Cleveland Cavaliers",
-   "away": "San Antonio Spurs",
-   "at": "2026-12-15T23:42:00Z",
-   "h2h": [
-    2.58,
-    1.49
-   ]
-  },
-  {
-   "slug": "nba",
-   "id": "bade1318616ed803656414ff90a37fb5",
-   "date": "2026-12-16T04:10:00Z",
-   "home": "Portland Trail Blazers",
-   "away": "Denver Nuggets",
-   "at": "2026-12-15T23:42:00Z",
-   "h2h": [
-    2.05,
-    1.75
-   ]
-  },
-  {
-   "slug": "nba",
    "id": "7cf4e4adc40a4d2ac7eeaae1ef52e091",
-   "date": "2026-12-17T00:00:00Z",
+   "date": "2026-12-17T00:10:00Z",
    "home": "Charlotte Hornets",
    "away": "Los Angeles Clippers",
-   "at": "2026-12-15T23:42:00Z",
+   "at": "2026-12-16T19:43:29Z",
    "h2h": [
-    1.62,
-    2.07
+    1.59,
+    2.33
    ]
   },
   {
@@ -1059,10 +1035,10 @@
    "date": "2026-12-17T00:10:00Z",
    "home": "Boston Celtics",
    "away": "Washington Wizards",
-   "at": "2026-12-15T23:42:00Z",
+   "at": "2026-12-16T19:43:29Z",
    "h2h": [
-    1.14,
-    4.5
+    1.17,
+    4.8
    ]
   },
   {
@@ -1071,10 +1047,10 @@
    "date": "2026-12-17T00:10:00Z",
    "home": "Detroit Pistons",
    "away": "Phoenix Suns",
-   "at": "2026-12-15T23:42:00Z",
+   "at": "2026-12-16T19:43:29Z",
    "h2h": [
-    1.46,
-    2.4
+    1.47,
+    2.63
    ]
   },
   {
@@ -1083,10 +1059,10 @@
    "date": "2026-12-17T00:10:00Z",
    "home": "Indiana Pacers",
    "away": "Golden State Warriors",
-   "at": "2026-12-15T23:42:00Z",
+   "at": "2026-12-16T19:43:29Z",
    "h2h": [
-    1.77,
-    1.87
+    1.54,
+    2.45
    ]
   },
   {
@@ -1095,10 +1071,10 @@
    "date": "2026-12-17T01:10:00Z",
    "home": "Memphis Grizzlies",
    "away": "Miami Heat",
-   "at": "2026-12-15T23:42:00Z",
+   "at": "2026-12-16T19:43:29Z",
    "h2h": [
-    2.02,
-    1.66
+    2.03,
+    1.76
    ]
   },
   {
@@ -1107,10 +1083,328 @@
    "date": "2026-12-17T01:10:00Z",
    "home": "New Orleans Pelicans",
    "away": "New York Knicks",
-   "at": "2026-12-15T23:42:00Z",
+   "at": "2026-12-16T19:43:29Z",
    "h2h": [
-    2.83,
-    1.34
+    2.93,
+    1.39
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "1bd7aa1e3f60563a1a32de29f80587e9",
+   "date": "2026-12-17T20:00:00Z",
+   "home": "Inter Club d'Escaldes",
+   "away": "AGF Aarhus",
+   "at": "2026-12-16T19:40:35Z",
+   "h2h": [
+    5.5,
+    4.5,
+    1.48
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "ed54680a77b530cac7b71cd152fb638d",
+   "date": "2026-12-17T20:00:00Z",
+   "home": "AS Monaco",
+   "away": "Lincoln Red Imps FC",
+   "at": "2026-12-16T19:40:35Z",
+   "h2h": [
+    1.03,
+    12.5,
+    35
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "227b2860f45200bd1ffd98bf92f1b785",
+   "date": "2026-12-17T20:00:00Z",
+   "home": "Ajax",
+   "away": "Getafe",
+   "at": "2026-12-16T19:40:35Z",
+   "h2h": [
+    1.4,
+    4.7,
+    6.5
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "6dc9acb91f2df51f94f63a8ddc2a6b3f",
+   "date": "2026-12-17T20:00:00Z",
+   "home": "Atalanta BC",
+   "away": "Mjällby AIF",
+   "at": "2026-12-16T19:40:35Z",
+   "h2h": [
+    1.17,
+    7,
+    12.25
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "51e2451bc77c91fa96dad326642e22a9",
+   "date": "2026-12-17T20:00:00Z",
+   "home": "Panathinaikos FC",
+   "away": "Brighton and Hove Albion",
+   "at": "2026-12-16T19:40:35Z",
+   "h2h": [
+    4.05,
+    3.7,
+    1.78
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "250ed6ff49707e9c39e57916d695d6e7",
+   "date": "2026-12-17T20:00:00Z",
+   "home": "Universitatea Craiova",
+   "away": "FC Copenhagen",
+   "at": "2026-12-16T19:40:35Z",
+   "h2h": [
+    2.35,
+    3.35,
+    2.8
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "a0238702c5db76bd4be4524c5416f7e3",
+   "date": "2026-12-17T20:00:00Z",
+   "home": "FK Jablonec",
+   "away": "FC Iberia 1999",
+   "at": "2026-12-16T19:40:35Z",
+   "h2h": [
+    1.4,
+    4.65,
+    6.6
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "769ad7f91029eea484eeac72017fe866",
+   "date": "2026-12-17T20:00:00Z",
+   "home": "FC Twente Enschede",
+   "away": "FC Kairat",
+   "at": "2026-12-16T19:40:35Z",
+   "h2h": [
+    1.14,
+    7.5,
+    14
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "3c1656f648edd2a10ed8707c55655af2",
+   "date": "2026-12-17T20:00:00Z",
+   "home": "FC Lugano",
+   "away": "Sint Truiden",
+   "at": "2026-12-16T19:40:35Z",
+   "h2h": [
+    2.03,
+    3.75,
+    3.12
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "9ad4edc5fa3c819130b3664c02160aff",
+   "date": "2026-12-17T20:00:00Z",
+   "home": "FC Midtjylland",
+   "away": "Hajduk Split",
+   "at": "2026-12-16T19:40:35Z",
+   "h2h": [
+    1.54,
+    4.2,
+    5.1
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "10fd5c497504ede7ee05ca45e9a5beef",
+   "date": "2026-12-17T20:00:00Z",
+   "home": "FC Nordsjaelland",
+   "away": "KuPS Kuopio",
+   "at": "2026-12-16T19:40:35Z",
+   "h2h": [
+    1.11,
+    8.5,
+    16.5
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "e5a9bc88e18d49fd74c1336bb8f9ba01",
+   "date": "2026-12-17T20:00:00Z",
+   "home": "PFC CSKA Sofia",
+   "away": "FC Thun",
+   "at": "2026-12-16T19:40:35Z",
+   "h2h": [
+    1.63,
+    4.1,
+    4.5
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "c4529f036d46ff186e78e6caad4e0852",
+   "date": "2026-12-17T20:00:00Z",
+   "home": "FK Borac Banja Luka",
+   "away": "Riga FC",
+   "at": "2026-12-16T19:40:35Z",
+   "h2h": [
+    1.86,
+    3.78,
+    3.6
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "85570e402012366d07aac06816743d91",
+   "date": "2026-12-17T20:00:00Z",
+   "home": "FK Kauno Žalgiris",
+   "away": "SC Freiburg",
+   "at": "2026-12-16T19:40:35Z",
+   "h2h": [
+    11.5,
+    6.25,
+    1.2
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "1357e9782cf16f6d9cc532bd9ce260bf",
+   "date": "2026-12-17T20:00:00Z",
+   "home": "Gent",
+   "away": "SK Brann",
+   "at": "2026-12-16T19:40:35Z",
+   "h2h": [
+    1.64,
+    4.15,
+    4.4
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "41479351149319309a91b42fafd352b6",
+   "date": "2026-12-17T20:00:00Z",
+   "home": "Pafos FC",
+   "away": "Hearts",
+   "at": "2026-12-16T19:40:35Z",
+   "h2h": [
+    2.3,
+    3.7,
+    2.67
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "1540d70c35405743fea662bf56aecd3b",
+   "date": "2026-12-17T20:00:00Z",
+   "home": "SC Braga",
+   "away": "KF Egnatia",
+   "at": "2026-12-16T19:40:35Z",
+   "h2h": [
+    1.21,
+    6.25,
+    10.75
+   ]
+  },
+  {
+   "slug": "uefa.europa.conf",
+   "id": "5d6ee5c808bd63367280e97a4d7c4c5a",
+   "date": "2026-12-17T20:00:00Z",
+   "home": "Red Star Belgrade",
+   "away": "Trabzonspor",
+   "at": "2026-12-16T19:40:35Z",
+   "h2h": [
+    2.18,
+    3.55,
+    2.95
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "f1c980f857dd11d640f972dc5a5f09e3",
+   "date": "2026-12-17T00:10:00Z",
+   "home": "Orlando Magic",
+   "away": "Cleveland Cavaliers",
+   "at": "2026-12-16T19:43:29Z",
+   "h2h": [
+    1.67,
+    2.17
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "2b68e7dbac365b07cf0f50bb3b6ae033",
+   "date": "2026-12-17T00:40:00Z",
+   "home": "Brooklyn Nets",
+   "away": "Dallas Mavericks",
+   "at": "2026-12-16T19:43:29Z",
+   "h2h": [
+    2.5,
+    1.51
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "8f086ea69c49c3442192198a95bc79e8",
+   "date": "2026-12-17T00:40:00Z",
+   "home": "Toronto Raptors",
+   "away": "San Antonio Spurs",
+   "at": "2026-12-16T19:43:29Z",
+   "h2h": [
+    1.58,
+    2.33
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "e746cc4d682ab4de0e5f5f8d43e995c2",
+   "date": "2026-12-17T01:10:00Z",
+   "home": "Chicago Bulls",
+   "away": "Utah Jazz",
+   "at": "2026-12-16T19:43:29Z",
+   "h2h": [
+    1.81,
+    1.97
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "17d31bfbbb6873458ab165e698b20714",
+   "date": "2026-12-17T01:10:00Z",
+   "home": "Oklahoma City Thunder",
+   "away": "Sacramento Kings",
+   "at": "2026-12-16T19:43:29Z",
+   "h2h": [
+    1.14,
+    5.6
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "7e166451c3b8a399a026860b1dd00ab6",
+   "date": "2026-12-17T01:40:00Z",
+   "home": "Houston Rockets",
+   "away": "Milwaukee Bucks",
+   "at": "2026-12-16T19:43:29Z",
+   "h2h": [
+    1.09,
+    7
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "16f867fb5d297f5c60361395cdce6950",
+   "date": "2026-12-17T02:40:00Z",
+   "home": "Minnesota Timberwolves",
+   "away": "Los Angeles Lakers",
+   "at": "2026-12-16T19:43:29Z",
+   "h2h": [
+    1.64,
+    2.22
    ]
   }
  ]
