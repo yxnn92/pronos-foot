@@ -8,6 +8,8 @@ Site perso de pronostics football. Il se met à jour **tout seul sur GitHub**, s
 |---|---|
 | `index.html`, `assets/` | Le site (pages, style, logique d'affichage) |
 | `data/` | Les données calculées : matchs, pronos, classements, historique |
+| `assets/bets.js` | Onglet **Paris** : suivi de tes paris et de ta bankroll (gardé sur le téléphone) |
+| `assets/scan.js`, `assets/ocr/` | Lecture d'une capture de ticket Winamax, sur le téléphone, gratuite ([Tesseract.js](https://github.com/naptha/tesseract.js), licence Apache 2.0) |
 | `scripts/update.mjs` | Récupère les données ESPN et calcule les pronos |
 | `scripts/model.mjs` | Le modèle : force Elo + loi de Poisson, mélangé aux cotes |
 | `scripts/config.mjs` | Les réglages (compétitions, poids du modèle, seuil des value bets…) |

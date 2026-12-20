@@ -1,6 +1,6 @@
 // Permet d'installer le site comme une appli et de l'ouvrir même sans réseau (dernières données vues).
-const CACHE = 'pronos-v42';
-const SHELL = ['./', 'index.html', 'assets/style.css', 'assets/app.js', 'assets/logo-192.png', 'manifest.webmanifest'];
+const CACHE = 'pronos-v45';
+const SHELL = ['./', 'index.html', 'assets/style.css', 'assets/app.js', 'assets/bets.js', 'assets/scan.js', 'assets/logo-192.png', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {

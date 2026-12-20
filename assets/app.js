@@ -1,5 +1,6 @@
 // Layan Pronos : affichage + direct. Les données de /data sont recalculées par GitHub ;
 // les scores en direct et les compos sont lus directement chez ESPN depuis le téléphone.
+import { createBets } from './bets.js?v=45';
 const $ = (s, el = document) => el.querySelector(s);
 const view = $('#view');
 
@@ -73,9 +74,11 @@ async function load() {
   document.body.dataset.sport = SPORT;
   const upd = new Date(M.updatedAt);
   $('#updated').textContent = `Pronos mis à jour ${fDayShort.format(upd)} à ${fTime.format(upd)}`;
+  const auto = BETS.autoSettle();
   render();
   updateSportBar();
   liveTick();
+  if (auto) toast(`${auto} pari${auto > 1 ? 's' : ''} réglé${auto > 1 ? 's' : ''} automatiquement`);
 }
 
 // ---------- corrections (copie du calcul du serveur) ----------
@@ -571,7 +574,7 @@ const MY_KEY = 'monCombine';
 let my = [];
 try { my = JSON.parse(localStorage.getItem(MY_KEY) || '[]'); } catch (e) { my = []; }
 const saveMy = () => { try { localStorage.setItem(MY_KEY, JSON.stringify(my)); } catch (e) {} updateMyCount(); };
-function updateMyCount() { const c = $('#myCount'); if (c) { c.hidden = !my.length; c.textContent = my.length; } updatePill(); }
+function updateMyCount() { const c = $('#myCount'); if (c) { c.hidden = !my.length; c.textContent = my.length; } const b = $('#betCount'), n = typeof BETS !== 'undefined' ? BETS.pendingCount() : 0; if (b) { b.hidden = !n; b.textContent = n; } updatePill(); }
 function addLeg(id, silent) {
   haptic('success');
   if (my.find((l) => l.id === id)) { if (!silent) toast('Déjà dans ton combiné'); return; }
@@ -666,7 +669,7 @@ function renderCombis() {
           <div><div class="small muted">Mise</div><input type="number" id="mise" min="0" step="1" value="${cState.mise}" inputmode="decimal"> €</div>
           <div><div class="small muted">Gain possible</div><div class="combo-total" style="font-size:20px">${(cState.mise * myOdds).toFixed(2).replace('.', ',')} €</div></div>
         </div>
-        <div class="row-between" style="margin-top:12px"><span class="note" style="margin:0">Tu peux remplacer chaque cote par celle de Betclic.</span><button class="btn-sm ghost" id="clearMy">Vider</button></div>`
+        <div class="row-between" style="margin-top:12px"><span class="note" style="margin:0">Tu peux remplacer chaque cote par celle de Betclic.</span><span style="display:flex;gap:8px"><button class="btn-sm ghost" id="clearMy">Vider</button><button class="btn-sm" id="saveMy">💾 J'ai parié</button></span></div>`
         : '<div class="empty" style="padding:20px 0">Ton combiné est vide.<br>Ajoute des paris avec <b>+ Mon combiné</b>, ou depuis la fiche d\'un match (onglet Pronos).</div>'}
     </div>
 
@@ -689,6 +692,7 @@ function renderCombis() {
   view.querySelectorAll('[data-odds]').forEach((inp) => inp.onchange = () => { const l = my.find((x) => x.id === inp.dataset.odds); const v = parseFloat(String(inp.value).replace(',', '.')); if (l && v > 1) { l.odds = v; l.est = false; saveMy(); render(); } });
   $('#mise')?.addEventListener('change', (e) => { cState.mise = Math.max(0, parseFloat(e.target.value) || 0); render(); });
   $('#clearMy')?.addEventListener('click', () => { haptic('warning'); my = []; saveMy(); render(); });
+  $('#saveMy')?.addEventListener('click', () => BETS.fromCombo(myLegs, cState.mise));
 }
 
 // ---------- onglet Joueurs ----------
@@ -874,6 +878,15 @@ function closeModal(fromHistory) {
   if (!fromHistory && history.state?.fiche) try { history.back(); } catch (e) {}
 }
 window.addEventListener('popstate', () => closeModal(true));
+
+// ---------- Mes paris (suivi de bankroll, fichier bets.js) ----------
+const BETS = createBets({
+  $, view, esc, odd, toast, haptic, gradePick, PLAYER_TYPES, getM: () => M,
+  openSheet: () => { modalDraw = null; modalId = 'paris'; $('#modal').hidden = false; document.body.style.overflow = 'hidden'; $('.sheet').scrollTop = 0; try { history.pushState({ fiche: 'paris' }, ''); } catch (e) {} },
+  closeSheet: () => closeModal(),
+  onChange: () => updateMyCount(),
+  onSaved: () => { if (SPORT === 'bk') render(); else { updateMyCount(); toast('Retrouve-le dans l\'onglet Bankroll'); } },
+});
 
 // ---------- fermer la fiche en la glissant vers le bas (comme sur iPhone) ----------
 // La fiche suit le doigt avec un peu de résistance. Un « clic » se fait sentir quand on a tiré assez loin :
@@ -1148,7 +1161,7 @@ async function liveTick() {
 function softRender() {
   if (modalDraw) { const sh = $('.sheet'), top = sh.scrollTop; modalDraw(); sh.scrollTop = top; }
   if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'SELECT') return;
-  if (['matchs', 'combis'].includes(state.tab)) render();
+  if (SPORT !== 'bk' && ['matchs', 'combis'].includes(state.tab)) render();
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
@@ -1159,7 +1172,7 @@ document.addEventListener('visibilitychange', () => {
 // Données recalculées par GitHub (data/nba*.json) ; scores et feuilles de match en direct lus chez ESPN.
 const NBA_API = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
 let SPORT = 'foot';
-try { SPORT = localStorage.getItem('sport') === 'nba' ? 'nba' : 'foot'; } catch (e) {}
+try { const sp = localStorage.getItem('sport'); SPORT = sp === 'nba' || sp === 'bk' ? sp : 'foot'; } catch (e) {}
 let NB = null, NBH = {}, NBC = {}, NBP = null, nbaStand = 'est';
 async function loadNba() {
   const get = (f) => fetch(`data/${f}?v=${Math.floor(Date.now() / 6e4)}`).then((r) => r.json());
@@ -1182,7 +1195,8 @@ function updateSportBar() {
   const pf = document.querySelector('#tabs [data-tab=perf] span'); if (pf) pf.textContent = SPORT === 'nba' ? 'Bilan' : 'Perf';
   document.querySelectorAll('#sportBar [data-sport]').forEach((b) => b.classList.toggle('active', b.dataset.sport === SPORT));
   const upd = SPORT === 'nba' && NB ? new Date(NB.updatedAt) : M ? new Date(M.updatedAt) : null;
-  if (upd) $('#updated').textContent = `${SPORT === 'nba' ? 'NBA' : 'Pronos'} mis à jour ${fDayShort.format(upd)} à ${fTime.format(upd)}`;
+  if (SPORT === 'bk') $('#updated').textContent = 'Suivi de tes paris';
+  else if (upd) $('#updated').textContent = `${SPORT === 'nba' ? 'NBA' : 'Pronos'} mis à jour ${fDayShort.format(upd)} à ${fTime.format(upd)}`;
 }
 
 // ---------- outils ----------
@@ -1862,6 +1876,7 @@ function render() {
   updatePill();
   if (!M) return;
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
+  if (SPORT === 'bk') { BETS.render(); updateMyCount(); return; }
   if (SPORT === 'nba') { renderNba(); updateMyCount(); return; }
   ({ matchs: renderMatchs, semaine: renderSemaine, combis: renderCombis, joueurs: renderJoueurs, classements: renderClassements, perf: renderPerf })[state.tab]();
   updateMyCount();
@@ -1984,7 +1999,7 @@ function startTour(i = 0) {
 function updatePill() {
   let p = $('#myPill');
   if (!p) { p = document.createElement('button'); p.id = 'myPill'; p.className = 'my-pill'; document.body.appendChild(p); p.onclick = () => { buzz(); if (SPORT === 'nba') setSport('foot'); state.tab = 'combis'; render(); setTimeout(() => { const h = [...document.querySelectorAll('h2')].find((x) => /Mon combiné/.test(x.textContent)); h?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); }; }
-  if (!my.length || state.tab === 'combis' || !M) { p.hidden = true; return; }
+  if (!my.length || state.tab === 'combis' || SPORT === 'bk' || !M) { p.hidden = true; return; }
   const total = my.reduce((t, x) => t * (Number(x.odds) || 1), 1);
   p.hidden = false; p.innerHTML = '🧾 <b>' + my.length + '</b> pari' + (my.length > 1 ? 's' : '') + ' · cote <b>' + odd(total) + '</b>';
 }
@@ -2005,7 +2020,7 @@ function updatePill() {
     ind.style.transform = ''; ind.style.opacity = 0; ind.classList.remove('ready');
     if (pull > 120) { buzz(15); toast('Actualisation…'); load().then(() => toast('À jour ✓')).catch(() => toast('Pas de connexion')); x0 = null; return; }
     // changement de jour : geste horizontal net, pas dans une zone qui défile déjà horizontalement
-    if (state.tab === 'matchs' && !state.q && Math.abs(dx) > 70 && Math.abs(dy) < 50 && !e.target.closest('.days, .chips, .table-wrap, input, select')) {
+    if (SPORT !== 'bk' && state.tab === 'matchs' && !state.q && Math.abs(dx) > 70 && Math.abs(dy) < 50 && !e.target.closest('.days, .chips, .table-wrap, input, select')) {
       const days = [...new Set(M.matches.map((m) => dayKey(m.date)))].sort();
       const i = days.indexOf(state.day), j = i + (dx < 0 ? 1 : -1);
       if (j >= 0 && j < days.length) { state.day = days[j]; buzz(8); render(); window.scrollTo({ top: 0 }); view.classList.remove('slide-l', 'slide-r'); void view.offsetWidth; view.classList.add(dx < 0 ? 'slide-l' : 'slide-r'); }
