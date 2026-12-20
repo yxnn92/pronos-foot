@@ -894,3 +894,34 @@ body[data-sport="nba"] .fs-bar i { background: linear-gradient(90deg, #f0541a, #
 .nb-ctx-t b { font-size: 20px; font-weight: 800; }
 .nb-ctx-t span { font-size: 11px; color: var(--text-3, var(--text-2)); }
 .hic { color: var(--win); } .mdc { color: var(--gold); } .loc { color: var(--lose); }
+
+/* ---------- Mes paris (suivi de bankroll) ---------- */
+.bt-actions { display: flex; gap: 8px; align-items: center; }
+.bt-actions select { max-width: 190px; }
+.bt-hero { margin-top: 14px; }
+.bt-big { font-size: 34px; font-weight: 900; letter-spacing: -.035em; line-height: 1.1; margin: 2px 0 4px; }
+.bt-chart { width: 100%; height: 170px; display: block; }
+.bt-filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.bt-kpis { margin-top: 12px; }
+.bt-kpis .kpi .v { font-size: 22px; }
+.bt-list { display: grid; gap: 10px; margin-top: 12px; }
+.bt-card { padding: 12px 14px; cursor: pointer; display: grid; gap: 8px; }
+.bt-card:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+.bt-top, .bt-bot, .bt-mid { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.bt-title { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bt-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bt-num { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
+.bt-num .o { font-weight: 800; font-size: 17px; }
+.bt-quick { display: flex; gap: 6px; }
+.bt-quick .btn-sm { padding: 5px 11px; }
+.bt-form label { display: grid; gap: 5px; font-size: 12.5px; font-weight: 650; color: var(--muted); margin-top: 10px; }
+.bt-form label.switch { display: inline-flex; color: var(--text); }
+.bt-form input:not([type=checkbox]), .bt-form select { width: 100%; box-sizing: border-box; }
+.bt-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bt-row2 > input { margin-top: 8px; }
+.bt-leg { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px dashed var(--line); }
+.bt-leg > input { margin-top: 8px; }
+.bt-leg-h { display: flex; justify-content: space-between; align-items: center; }
+.bt-status { margin-top: 6px; flex-wrap: wrap; }
+.bt-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn-sm.danger { color: var(--lose); }

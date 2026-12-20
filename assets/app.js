@@ -1,5 +1,6 @@
 // Layan Pronos : affichage + direct. Les données de /data sont recalculées par GitHub ;
 // les scores en direct et les compos sont lus directement chez ESPN depuis le téléphone.
+import { createBets } from './bets.js?v=43';
 const $ = (s, el = document) => el.querySelector(s);
 const view = $('#view');
 
@@ -73,9 +74,11 @@ async function load() {
   document.body.dataset.sport = SPORT;
   const upd = new Date(M.updatedAt);
   $('#updated').textContent = `Pronos mis à jour ${fDayShort.format(upd)} à ${fTime.format(upd)}`;
+  const auto = BETS.autoSettle();
   render();
   updateSportBar();
   liveTick();
+  if (auto) toast(`${auto} pari${auto > 1 ? 's' : ''} réglé${auto > 1 ? 's' : ''} automatiquement`);
 }
 
 // ---------- corrections (copie du calcul du serveur) ----------
@@ -571,7 +574,7 @@ const MY_KEY = 'monCombine';
 let my = [];
 try { my = JSON.parse(localStorage.getItem(MY_KEY) || '[]'); } catch (e) { my = []; }
 const saveMy = () => { try { localStorage.setItem(MY_KEY, JSON.stringify(my)); } catch (e) {} updateMyCount(); };
-function updateMyCount() { const c = $('#myCount'); if (c) { c.hidden = !my.length; c.textContent = my.length; } updatePill(); }
+function updateMyCount() { const c = $('#myCount'); if (c) { c.hidden = !my.length; c.textContent = my.length; } const b = $('#betCount'), n = typeof BETS !== 'undefined' ? BETS.pendingCount() : 0; if (b) { b.hidden = !n; b.textContent = n; } updatePill(); }
 function addLeg(id, silent) {
   haptic('success');
   if (my.find((l) => l.id === id)) { if (!silent) toast('Déjà dans ton combiné'); return; }
@@ -666,7 +669,7 @@ function renderCombis() {
           <div><div class="small muted">Mise</div><input type="number" id="mise" min="0" step="1" value="${cState.mise}" inputmode="decimal"> €</div>
           <div><div class="small muted">Gain possible</div><div class="combo-total" style="font-size:20px">${(cState.mise * myOdds).toFixed(2).replace('.', ',')} €</div></div>
         </div>
-        <div class="row-between" style="margin-top:12px"><span class="note" style="margin:0">Tu peux remplacer chaque cote par celle de Betclic.</span><button class="btn-sm ghost" id="clearMy">Vider</button></div>`
+        <div class="row-between" style="margin-top:12px"><span class="note" style="margin:0">Tu peux remplacer chaque cote par celle de Betclic.</span><span style="display:flex;gap:8px"><button class="btn-sm ghost" id="clearMy">Vider</button><button class="btn-sm" id="saveMy">💾 J'ai parié</button></span></div>`
         : '<div class="empty" style="padding:20px 0">Ton combiné est vide.<br>Ajoute des paris avec <b>+ Mon combiné</b>, ou depuis la fiche d\'un match (onglet Pronos).</div>'}
     </div>
 
@@ -689,6 +692,7 @@ function renderCombis() {
   view.querySelectorAll('[data-odds]').forEach((inp) => inp.onchange = () => { const l = my.find((x) => x.id === inp.dataset.odds); const v = parseFloat(String(inp.value).replace(',', '.')); if (l && v > 1) { l.odds = v; l.est = false; saveMy(); render(); } });
   $('#mise')?.addEventListener('change', (e) => { cState.mise = Math.max(0, parseFloat(e.target.value) || 0); render(); });
   $('#clearMy')?.addEventListener('click', () => { haptic('warning'); my = []; saveMy(); render(); });
+  $('#saveMy')?.addEventListener('click', () => BETS.fromCombo(myLegs, cState.mise));
 }
 
 // ---------- onglet Joueurs ----------
@@ -874,6 +878,14 @@ function closeModal(fromHistory) {
   if (!fromHistory && history.state?.fiche) try { history.back(); } catch (e) {}
 }
 window.addEventListener('popstate', () => closeModal(true));
+
+// ---------- Mes paris (suivi de bankroll, fichier bets.js) ----------
+const BETS = createBets({
+  $, view, esc, odd, toast, haptic, gradePick, PLAYER_TYPES, getM: () => M,
+  openSheet: () => { modalDraw = null; modalId = 'paris'; $('#modal').hidden = false; document.body.style.overflow = 'hidden'; $('.sheet').scrollTop = 0; try { history.pushState({ fiche: 'paris' }, ''); } catch (e) {} },
+  closeSheet: () => closeModal(),
+  onSaved: () => { if (state.tab === 'paris') render(); else { updateMyCount(); toast('Retrouve-le dans l\'onglet Paris'); } },
+});
 
 // ---------- fermer la fiche en la glissant vers le bas (comme sur iPhone) ----------
 // La fiche suit le doigt avec un peu de résistance. Un « clic » se fait sentir quand on a tiré assez loin :
@@ -1862,8 +1874,9 @@ function render() {
   updatePill();
   if (!M) return;
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
+  if (state.tab === 'paris') { BETS.render(); updateMyCount(); return; }
   if (SPORT === 'nba') { renderNba(); updateMyCount(); return; }
-  ({ matchs: renderMatchs, semaine: renderSemaine, combis: renderCombis, joueurs: renderJoueurs, classements: renderClassements, perf: renderPerf })[state.tab]();
+  ({ matchs: renderMatchs, semaine: renderSemaine, combis: renderCombis, joueurs: renderJoueurs, classements: renderClassements, perf: renderPerf, paris: () => BETS.render() })[state.tab]();
   updateMyCount();
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-sport]'); if (b) setSport(b.dataset.sport); });
