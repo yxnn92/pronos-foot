@@ -1,6 +1,6 @@
 // Layan Pronos : affichage + direct. Les données de /data sont recalculées par GitHub ;
 // les scores en direct et les compos sont lus directement chez ESPN depuis le téléphone.
-import { createBets } from './bets.js?v=43';
+import { createBets } from './bets.js?v=44';
 const $ = (s, el = document) => el.querySelector(s);
 const view = $('#view');
 
@@ -884,6 +884,7 @@ const BETS = createBets({
   $, view, esc, odd, toast, haptic, gradePick, PLAYER_TYPES, getM: () => M,
   openSheet: () => { modalDraw = null; modalId = 'paris'; $('#modal').hidden = false; document.body.style.overflow = 'hidden'; $('.sheet').scrollTop = 0; try { history.pushState({ fiche: 'paris' }, ''); } catch (e) {} },
   closeSheet: () => closeModal(),
+  onChange: () => updateMyCount(),
   onSaved: () => { if (state.tab === 'paris') render(); else { updateMyCount(); toast('Retrouve-le dans l\'onglet Paris'); } },
 });
 
@@ -1997,7 +1998,7 @@ function startTour(i = 0) {
 function updatePill() {
   let p = $('#myPill');
   if (!p) { p = document.createElement('button'); p.id = 'myPill'; p.className = 'my-pill'; document.body.appendChild(p); p.onclick = () => { buzz(); if (SPORT === 'nba') setSport('foot'); state.tab = 'combis'; render(); setTimeout(() => { const h = [...document.querySelectorAll('h2')].find((x) => /Mon combiné/.test(x.textContent)); h?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); }; }
-  if (!my.length || state.tab === 'combis' || !M) { p.hidden = true; return; }
+  if (!my.length || state.tab === 'combis' || state.tab === 'paris' || !M) { p.hidden = true; return; }
   const total = my.reduce((t, x) => t * (Number(x.odds) || 1), 1);
   p.hidden = false; p.innerHTML = '🧾 <b>' + my.length + '</b> pari' + (my.length > 1 ? 's' : '') + ' · cote <b>' + odd(total) + '</b>';
 }
