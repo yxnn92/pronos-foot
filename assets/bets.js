@@ -311,7 +311,7 @@ export function createBets(ctx) {
       <p class="small muted">Tout se passe sur ton téléphone : rien n'est envoyé sur internet. La première fois, le lecteur se télécharge (≈ 5 Mo).</p></div>`);
     const msg = (t, p) => { const m = $('#scMsg'), bar = $('#scBar'); if (m) m.textContent = t; if (bar && p != null) bar.style.width = Math.round(p * 100) + '%'; };
     try {
-      const S = await import('./scan.js?v=44');
+      const S = await import('./scan.js?v=45');
       const text = await S.readImage(file, (m) => {
         if (m.status === 'recognizing text') msg('Lecture du ticket…', 0.35 + m.progress * 0.65);
         else if (/load|initializ/.test(m.status)) msg('Chargement du lecteur…', 0.05 + (m.progress || 0) * 0.3);
@@ -325,7 +325,7 @@ export function createBets(ctx) {
   function openPaste() {
     sheet('Coller le texte du ticket', `<p class="small muted" style="margin-top:0">Sur iPhone : ouvre la capture dans Photos, appuie longuement sur le texte, touche <b>Tout sélectionner</b> puis <b>Copier</b>, et colle ici.</p>
       <textarea id="pTxt" rows="9" class="bt-ta" placeholder="Milan AC - Côme&#10;Les 2 équipes marquent - Oui 1,46&#10;…"></textarea><button class="btn-sm" id="pOk" style="margin-top:12px">Lire le texte</button>`);
-    $('#pOk').onclick = async () => { const S = await import('./scan.js?v=44'); fromText($('#pTxt').value, S, false); };
+    $('#pOk').onclick = async () => { const S = await import('./scan.js?v=45'); fromText($('#pTxt').value, S, false); };
   }
   function fromText(text, S, fromImage) {
     const r = S.parseSlip(text), M = getM();

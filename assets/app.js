@@ -1,6 +1,6 @@
 // Layan Pronos : affichage + direct. Les données de /data sont recalculées par GitHub ;
 // les scores en direct et les compos sont lus directement chez ESPN depuis le téléphone.
-import { createBets } from './bets.js?v=44';
+import { createBets } from './bets.js?v=45';
 const $ = (s, el = document) => el.querySelector(s);
 const view = $('#view');
 
@@ -885,7 +885,7 @@ const BETS = createBets({
   openSheet: () => { modalDraw = null; modalId = 'paris'; $('#modal').hidden = false; document.body.style.overflow = 'hidden'; $('.sheet').scrollTop = 0; try { history.pushState({ fiche: 'paris' }, ''); } catch (e) {} },
   closeSheet: () => closeModal(),
   onChange: () => updateMyCount(),
-  onSaved: () => { if (state.tab === 'paris') render(); else { updateMyCount(); toast('Retrouve-le dans l\'onglet Paris'); } },
+  onSaved: () => { if (SPORT === 'bk') render(); else { updateMyCount(); toast('Retrouve-le dans l\'onglet Bankroll'); } },
 });
 
 // ---------- fermer la fiche en la glissant vers le bas (comme sur iPhone) ----------
@@ -1161,7 +1161,7 @@ async function liveTick() {
 function softRender() {
   if (modalDraw) { const sh = $('.sheet'), top = sh.scrollTop; modalDraw(); sh.scrollTop = top; }
   if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'SELECT') return;
-  if (['matchs', 'combis'].includes(state.tab)) render();
+  if (SPORT !== 'bk' && ['matchs', 'combis'].includes(state.tab)) render();
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
@@ -1172,7 +1172,7 @@ document.addEventListener('visibilitychange', () => {
 // Données recalculées par GitHub (data/nba*.json) ; scores et feuilles de match en direct lus chez ESPN.
 const NBA_API = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
 let SPORT = 'foot';
-try { SPORT = localStorage.getItem('sport') === 'nba' ? 'nba' : 'foot'; } catch (e) {}
+try { const sp = localStorage.getItem('sport'); SPORT = sp === 'nba' || sp === 'bk' ? sp : 'foot'; } catch (e) {}
 let NB = null, NBH = {}, NBC = {}, NBP = null, nbaStand = 'est';
 async function loadNba() {
   const get = (f) => fetch(`data/${f}?v=${Math.floor(Date.now() / 6e4)}`).then((r) => r.json());
@@ -1195,7 +1195,8 @@ function updateSportBar() {
   const pf = document.querySelector('#tabs [data-tab=perf] span'); if (pf) pf.textContent = SPORT === 'nba' ? 'Bilan' : 'Perf';
   document.querySelectorAll('#sportBar [data-sport]').forEach((b) => b.classList.toggle('active', b.dataset.sport === SPORT));
   const upd = SPORT === 'nba' && NB ? new Date(NB.updatedAt) : M ? new Date(M.updatedAt) : null;
-  if (upd) $('#updated').textContent = `${SPORT === 'nba' ? 'NBA' : 'Pronos'} mis à jour ${fDayShort.format(upd)} à ${fTime.format(upd)}`;
+  if (SPORT === 'bk') $('#updated').textContent = 'Suivi de tes paris';
+  else if (upd) $('#updated').textContent = `${SPORT === 'nba' ? 'NBA' : 'Pronos'} mis à jour ${fDayShort.format(upd)} à ${fTime.format(upd)}`;
 }
 
 // ---------- outils ----------
@@ -1875,9 +1876,9 @@ function render() {
   updatePill();
   if (!M) return;
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
-  if (state.tab === 'paris') { BETS.render(); updateMyCount(); return; }
+  if (SPORT === 'bk') { BETS.render(); updateMyCount(); return; }
   if (SPORT === 'nba') { renderNba(); updateMyCount(); return; }
-  ({ matchs: renderMatchs, semaine: renderSemaine, combis: renderCombis, joueurs: renderJoueurs, classements: renderClassements, perf: renderPerf, paris: () => BETS.render() })[state.tab]();
+  ({ matchs: renderMatchs, semaine: renderSemaine, combis: renderCombis, joueurs: renderJoueurs, classements: renderClassements, perf: renderPerf })[state.tab]();
   updateMyCount();
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-sport]'); if (b) setSport(b.dataset.sport); });
@@ -1998,7 +1999,7 @@ function startTour(i = 0) {
 function updatePill() {
   let p = $('#myPill');
   if (!p) { p = document.createElement('button'); p.id = 'myPill'; p.className = 'my-pill'; document.body.appendChild(p); p.onclick = () => { buzz(); if (SPORT === 'nba') setSport('foot'); state.tab = 'combis'; render(); setTimeout(() => { const h = [...document.querySelectorAll('h2')].find((x) => /Mon combiné/.test(x.textContent)); h?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); }; }
-  if (!my.length || state.tab === 'combis' || state.tab === 'paris' || !M) { p.hidden = true; return; }
+  if (!my.length || state.tab === 'combis' || SPORT === 'bk' || !M) { p.hidden = true; return; }
   const total = my.reduce((t, x) => t * (Number(x.odds) || 1), 1);
   p.hidden = false; p.innerHTML = '🧾 <b>' + my.length + '</b> pari' + (my.length > 1 ? 's' : '') + ' · cote <b>' + odd(total) + '</b>';
 }
@@ -2019,7 +2020,7 @@ function updatePill() {
     ind.style.transform = ''; ind.style.opacity = 0; ind.classList.remove('ready');
     if (pull > 120) { buzz(15); toast('Actualisation…'); load().then(() => toast('À jour ✓')).catch(() => toast('Pas de connexion')); x0 = null; return; }
     // changement de jour : geste horizontal net, pas dans une zone qui défile déjà horizontalement
-    if (state.tab === 'matchs' && !state.q && Math.abs(dx) > 70 && Math.abs(dy) < 50 && !e.target.closest('.days, .chips, .table-wrap, input, select')) {
+    if (SPORT !== 'bk' && state.tab === 'matchs' && !state.q && Math.abs(dx) > 70 && Math.abs(dy) < 50 && !e.target.closest('.days, .chips, .table-wrap, input, select')) {
       const days = [...new Set(M.matches.map((m) => dayKey(m.date)))].sort();
       const i = days.indexOf(state.day), j = i + (dx < 0 ? 1 : -1);
       if (j >= 0 && j < days.length) { state.day = days[j]; buzz(8); render(); window.scrollTo({ top: 0 }); view.classList.remove('slide-l', 'slide-r'); void view.offsetWidth; view.classList.add(dx < 0 ? 'slide-l' : 'slide-r'); }

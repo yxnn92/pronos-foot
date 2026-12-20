@@ -618,7 +618,7 @@ tr.cut td { border-bottom: 2px dashed var(--line); }
 .soir-why .small { padding: 3px 0; line-height: 1.35; }
 
 /* ================= FOOT · thème noir et vert citron (style « analyse ») ================= */
-body[data-sport="foot"] {
+body[data-sport="foot"], body[data-sport="bk"] {
   --bg: #0a0e0c; --bg-grad: radial-gradient(900px 420px at 15% -10%, rgba(163, 230, 53, .07) 0%, transparent 60%);
   --surface: #111815; --surface-2: #17201c; --surface-3: #1d2823; --line: #232e29;
   --text: #f1f5f2; --text-2: #cbd5cf; --muted: #8b9a92;
@@ -629,9 +629,9 @@ body[data-sport="foot"] {
   --shadow-sm: none; --shadow: 0 1px 0 rgba(255,255,255,.03) inset; --shadow-lg: 0 30px 80px -20px rgba(0,0,0,.85); --glass: rgba(10, 14, 12, .82);
   --r: 18px; color-scheme: dark;
 }
-body[data-sport="foot"] .sport-bar button.active { background: #b5f25c; color: #0a0e0c; box-shadow: 0 8px 22px -12px rgba(181,242,92,.8); }
+body[data-sport="foot"] .sport-bar button.active, body[data-sport="bk"] .sport-bar button.active { background: #b5f25c; color: #0a0e0c; box-shadow: 0 8px 22px -12px rgba(181,242,92,.8); }
 body[data-sport="foot"] .tabs button.active { color: var(--accent); background: var(--accent-soft); border-color: rgba(181,242,92,.35); }
-body[data-sport="foot"] .segmented button.active { background: var(--surface-3); color: var(--text); }
+body[data-sport="foot"] .segmented button.active, body[data-sport="bk"] .segmented button.active { background: var(--surface-3); color: var(--text); }
 body[data-sport="foot"] .add { background: var(--accent-soft); color: var(--accent); }
 
 .fs-hero { position: relative; overflow: hidden; border-radius: 20px; padding: 24px 20px 20px; margin: 4px 0 18px; border: 1px solid var(--line);
@@ -1010,3 +1010,10 @@ body[data-sport="nba"] .fs-bar i { background: linear-gradient(90deg, #f0541a, #
 .bt-status { margin-top: 6px; flex-wrap: wrap; }
 .bt-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .btn-sm.danger { color: var(--lose); }
+
+/* Onglet Bankroll : pas de barre d'onglets du bas, le bouton + descend */
+body[data-sport="bk"] .tabs { display: none; }
+body[data-sport="bk"] .bt-fab { bottom: calc(24px + env(safe-area-inset-bottom)); }
+.sport-bar button { position: relative; }
+.sport-bar .nav-count { position: absolute; top: -6px; right: -4px; }
+body[data-sport="bk"] .foot { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
