@@ -1,7 +1,7 @@
 {
- "fetchedAt": "2026-12-26T23:15:00.912Z",
- "remaining": 340,
- "used": 3,
+ "fetchedAt": "2026-12-27T19:25:55.398Z",
+ "remaining": 339,
+ "used": 1,
  "events": [
   {
    "slug": "fra.1",
@@ -248,32 +248,6 @@
     3.35,
     3.15,
     1.98
-   ]
-  },
-  {
-   "slug": "eng.1",
-   "id": "680ffa7384c1137e4ff2049506e55af2",
-   "date": "2026-12-26T17:30:00Z",
-   "home": "Hull City",
-   "away": "Liverpool",
-   "at": "2026-12-26T03:06:26Z",
-   "h2h": [
-    5.75,
-    4.7,
-    1.44
-   ]
-  },
-  {
-   "slug": "eng.1",
-   "id": "ea74062cacb8d0c5b9267b578f2c63db",
-   "date": "2026-12-26T20:00:00Z",
-   "home": "Newcastle United",
-   "away": "Manchester City",
-   "at": "2026-12-26T03:06:26Z",
-   "h2h": [
-    3.58,
-    3.83,
-    1.85
    ]
   },
   {
@@ -707,110 +681,146 @@
   },
   {
    "slug": "nba",
-   "id": "de67d90d643a0a3e7b6c41da95a1a0a5",
-   "date": "2026-12-26T18:10:00Z",
-   "home": "Washington Wizards",
-   "away": "Portland Trail Blazers",
-   "at": "2026-12-26T03:05:58Z",
-   "h2h": [
-    2.82,
-    1.44
-   ]
-  },
-  {
-   "slug": "nba",
-   "id": "9309de3312832381732f0c61d63dbf50",
-   "date": "2026-12-26T20:40:00Z",
-   "home": "Atlanta Hawks",
-   "away": "Charlotte Hornets",
-   "at": "2026-12-26T03:05:58Z",
-   "h2h": [
-    1.52,
-    2.55
-   ]
-  },
-  {
-   "slug": "nba",
-   "id": "6d44f442ccd625d5aa74066003030039",
-   "date": "2026-12-26T22:11:18Z",
-   "home": "Utah Jazz",
-   "away": "Indiana Pacers",
-   "at": "2026-12-26T23:13:06Z",
-   "h2h": [
-    4.25,
-    1.14
-   ]
-  },
-  {
-   "slug": "nba",
-   "id": "d9c0710852c86a326f1fc450fb4c25cd",
-   "date": "2026-12-26T23:10:39Z",
-   "home": "Brooklyn Nets",
-   "away": "New Orleans Pelicans",
-   "at": "2026-12-26T23:13:06Z",
-   "h2h": [
-    1.5,
-    2.28
-   ]
-  },
-  {
-   "slug": "nba",
-   "id": "a6fc2e76df6f3a0287aa5dd686ed7adf",
-   "date": "2026-12-27T00:10:00Z",
-   "home": "Orlando Magic",
-   "away": "Toronto Raptors",
-   "at": "2026-12-26T23:13:06Z",
-   "h2h": [
-    1.57,
-    2.42
-   ]
-  },
-  {
-   "slug": "nba",
-   "id": "c93e7c4124dedbbbdae8c014f49b46ce",
-   "date": "2026-12-27T01:10:00Z",
-   "home": "Dallas Mavericks",
-   "away": "Phoenix Suns",
-   "at": "2026-12-26T23:13:06Z",
-   "h2h": [
-    1.69,
-    2.18
-   ]
-  },
-  {
-   "slug": "nba",
-   "id": "ab2c8ee57af001c27ae4db05e15e3b00",
-   "date": "2026-12-27T03:40:00Z",
-   "home": "Los Angeles Clippers",
-   "away": "Memphis Grizzlies",
-   "at": "2026-12-26T23:13:06Z",
-   "h2h": [
-    3.88,
-    1.26
-   ]
-  },
-  {
-   "slug": "nba",
-   "id": "3301eda55963f5f3b07831c63daf38c8",
-   "date": "2026-12-27T01:10:00Z",
-   "home": "Chicago Bulls",
-   "away": "Detroit Pistons",
-   "at": "2026-12-26T23:13:06Z",
-   "h2h": [
-    2.52,
-    1.53
-   ]
-  },
-  {
-   "slug": "nba",
    "id": "1d08c42d1c7e9e05aa7999caa59e843d",
    "date": "2026-12-27T20:40:00Z",
    "home": "Houston Rockets",
    "away": "Oklahoma City Thunder",
-   "at": "2026-12-26T23:13:06Z",
+   "at": "2026-12-27T19:25:15Z",
    "h2h": [
-    1.32,
-    3.3
+    1.06,
+    8.25
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "0bc6f06ce733090aebc162502efa0d7d",
+   "date": "2026-12-27T23:10:00Z",
+   "home": "New York Knicks",
+   "away": "Brooklyn Nets",
+   "at": "2026-12-27T19:25:15Z",
+   "h2h": [
+    1.21,
+    4.25
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "6096ed1bf26268622d4bc6f3da0f0c7d",
+   "date": "2026-12-27T23:10:00Z",
+   "home": "Miami Heat",
+   "away": "Charlotte Hornets",
+   "at": "2026-12-27T19:25:15Z",
+   "h2h": [
+    1.23,
+    4.1
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "c5c7e995033853dc33d3f59eec77f0d5",
+   "date": "2026-12-27T23:10:00Z",
+   "home": "Cleveland Cavaliers",
+   "away": "Washington Wizards",
+   "at": "2026-12-27T19:25:15Z",
+   "h2h": [
+    1.24,
+    3.95
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "5629844b64f516e3ac845e724ab277ff",
+   "date": "2026-12-27T23:10:00Z",
+   "home": "Orlando Magic",
+   "away": "Milwaukee Bucks",
+   "at": "2026-12-27T19:25:15Z",
+   "h2h": [
+    1.29,
+    3.53
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "c9278850beae8cad061017701480f1cd",
+   "date": "2026-12-27T23:10:00Z",
+   "home": "Sacramento Kings",
+   "away": "Utah Jazz",
+   "at": "2026-12-27T19:25:15Z",
+   "h2h": [
+    2.17,
+    1.67
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "f6dae664b09deb354075b57032fdf18c",
+   "date": "2026-12-28T00:10:00Z",
+   "home": "San Antonio Spurs",
+   "away": "Atlanta Hawks",
+   "at": "2026-12-27T19:25:15Z",
+   "h2h": [
+    1.52,
+    2.5
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "c15b99332759d26013dbcfb249f371cb",
+   "date": "2026-12-28T00:10:00Z",
+   "home": "Detroit Pistons",
+   "away": "Portland Trail Blazers",
+   "at": "2026-12-27T19:25:15Z",
+   "h2h": [
+    1.76,
+    2.03
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "169054107e05e46cd457492d878e90fe",
+   "date": "2026-12-28T01:10:00Z",
+   "home": "Denver Nuggets",
+   "away": "Indiana Pacers",
+   "at": "2026-12-27T19:25:15Z",
+   "h2h": [
+    1.21,
+    4.3
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "0c4be7559b2ad55500930c8d4fb66a9f",
+   "date": "2026-12-28T01:40:00Z",
+   "home": "Golden State Warriors",
+   "away": "Minnesota Timberwolves",
+   "at": "2026-12-27T19:25:15Z",
+   "h2h": [
+    1.97,
+    1.81
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "905903cb978f25e3d19378be9f4d166a",
+   "date": "2026-12-28T02:10:00Z",
+   "home": "Los Angeles Clippers",
+   "away": "Philadelphia 76ers",
+   "at": "2026-12-27T19:25:15Z",
+   "h2h": [
+    3.88,
+    1.25
+   ]
+  },
+  {
+   "slug": "nba",
+   "id": "63b6ce78d173fb2b424ca34daf663502",
+   "date": "2026-12-28T02:10:00Z",
+   "home": "Los Angeles Lakers",
+   "away": "Memphis Grizzlies",
+   "at": "2026-12-27T19:25:15Z",
+   "h2h": [
+    1.71,
+    2.1
    ]
   }
  ]
