@@ -1,7 +1,7 @@
 {
- "fetchedAt": "2026-12-30T08:53:28.782Z",
- "remaining": 330,
- "used": 3,
+ "fetchedAt": "2026-12-31T05:12:41.627Z",
+ "remaining": 329,
+ "used": 1,
  "events": [
   {
    "slug": "fra.1",
@@ -499,97 +499,6 @@
   },
   {
    "slug": "eng.1",
-   "id": "dd26c58d8d16d61459d2f466db206ed5",
-   "date": "2026-12-30T19:30:00Z",
-   "home": "Fulham",
-   "away": "Arsenal",
-   "at": "2026-12-30T08:52:56Z",
-   "h2h": [
-    6.1,
-    4.1,
-    1.53
-   ]
-  },
-  {
-   "slug": "eng.1",
-   "id": "614e16c3fea8e90c03ccb61f5f66eea7",
-   "date": "2026-12-30T19:30:00Z",
-   "home": "Crystal Palace",
-   "away": "Bournemouth",
-   "at": "2026-12-30T08:52:56Z",
-   "h2h": [
-    3.48,
-    3.6,
-    2.02
-   ]
-  },
-  {
-   "slug": "eng.1",
-   "id": "59173e89b34c91bdb63264dfe7bc8d44",
-   "date": "2026-12-30T19:30:00Z",
-   "home": "Coventry City",
-   "away": "Brentford",
-   "at": "2026-12-30T08:52:56Z",
-   "h2h": [
-    4.1,
-    4.1,
-    1.7
-   ]
-  },
-  {
-   "slug": "eng.1",
-   "id": "f75d58e41afc77de7f5e1fbf892a579d",
-   "date": "2026-12-30T19:30:00Z",
-   "home": "Manchester United",
-   "away": "Sunderland",
-   "at": "2026-12-30T08:52:56Z",
-   "h2h": [
-    1.56,
-    4.25,
-    5.4
-   ]
-  },
-  {
-   "slug": "eng.1",
-   "id": "7173e037440dfe4d2677523af25d7a9c",
-   "date": "2026-12-30T19:30:00Z",
-   "home": "Newcastle United",
-   "away": "Nottingham Forest",
-   "at": "2026-12-30T08:52:56Z",
-   "h2h": [
-    2.03,
-    3.48,
-    3.58
-   ]
-  },
-  {
-   "slug": "eng.1",
-   "id": "3a22512dccf13c475e6592e80fc898e3",
-   "date": "2026-12-30T20:15:00Z",
-   "home": "Aston Villa",
-   "away": "Liverpool",
-   "at": "2026-12-30T08:52:56Z",
-   "h2h": [
-    2.43,
-    3.88,
-    2.57
-   ]
-  },
-  {
-   "slug": "eng.1",
-   "id": "9c2249676e25040a6e28e430b8067ed3",
-   "date": "2026-12-30T20:15:00Z",
-   "home": "Ipswich Town",
-   "away": "Chelsea",
-   "at": "2026-12-30T08:52:56Z",
-   "h2h": [
-    5.1,
-    4.1,
-    1.62
-   ]
-  },
-  {
-   "slug": "eng.1",
    "id": "ffc65ae8ead9100f9beb4b2f1733b70f",
    "date": "2027-01-02T15:00:00Z",
    "home": "Sunderland",
@@ -716,42 +625,6 @@
     1.6,
     4.05,
     4.4
-   ]
-  },
-  {
-   "slug": "nba",
-   "id": "aac71b496263ce2637259cbac589d7bd",
-   "date": "2026-12-30T03:10:00Z",
-   "home": "Portland Trail Blazers",
-   "away": "Brooklyn Nets",
-   "at": "2026-12-29T11:53:18Z",
-   "h2h": [
-    1.38,
-    3
-   ]
-  },
-  {
-   "slug": "nba",
-   "id": "c8bd3a929fd86a39fe412323fdc811af",
-   "date": "2026-12-30T03:10:00Z",
-   "home": "Sacramento Kings",
-   "away": "Philadelphia 76ers",
-   "at": "2026-12-29T11:53:18Z",
-   "h2h": [
-    3.7,
-    1.26
-   ]
-  },
-  {
-   "slug": "nba",
-   "id": "d71e6cdb6fb61191229763c7fbf314cb",
-   "date": "2026-12-30T03:40:00Z",
-   "home": "Los Angeles Lakers",
-   "away": "Houston Rockets",
-   "at": "2026-12-29T11:53:18Z",
-   "h2h": [
-    2.2,
-    1.65
    ]
   },
   {
